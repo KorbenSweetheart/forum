@@ -1,0 +1,19 @@
+{{template "base" .}}
+
+{{define "content"}}
+<div class="container error-page">
+    <div class="error-content">
+        <figure class="error-image-wrapper">
+                <img src="/static/assets/images/404.png" alt="404 Pit Stop" class="error-img">
+        </figure>
+        
+        <h1 class="error-title">{{.Heading}}</h1>
+        <p class="error-text">{{.Message}}</p>
+
+        <div class="error-actions">
+            <a href="/top-rated" class="btn btn-primary">Top Rated Posts</a>
+            <a href="/" class="btn btn-secondary">Return Home</a>
+        </div>
+    </div>
+</div>
+{{end}}
