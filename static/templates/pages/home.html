@@ -1,19 +1,8 @@
-{{template "base" .}}
-
 {{define "content"}}
-<section class="hero">
-    <div class="hero-video-wrapper">
-        <video autoplay muted loop playsinline class="hero-video">
-            <source src="/static/assets/video/winter-hero-video.mp4" type="video/mp4">
-            Your browser does not support the video tag.
-        </video>
-        <div class="hero-overlay"></div>
+    {{ range .Posts }}
+    <div style="border: 1px black solid;">
+        <h2>{{.}}</h2>
+        <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec a diam lectus. Sed sit amet ipsum mauris. Maecenas congue ligula ac quam viverra nec consectetur ante hendrerit. Donec et mollis dolor. Praesent et diam eget libero egestas mattis sit amet vitae augue. Nam tincidunt congue enim, ut porta lorem lacinia consectetur.</p>
     </div>
-
-    <div class="container hero-content">
-        <h1>Welcome to Lions Forum<br>Best place for book worms.</h1>
-        <p>Over 300 quality books available today.</p>
-    </div>
-</section>
-
+    {{ end }}
 {{end}}
