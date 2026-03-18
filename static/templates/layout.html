@@ -4,11 +4,49 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/static/css/style.css">
     <title>{{.Title}}</title>
 </head>
 <body>
-    <h1>{{.Title}}</h1>
-    {{template  "content" .}}
+    <header class="forum-header">
+        <a href="/" class="home-link>">
+        <img src="/static/assets/favicon/lion-original.jpg" alt="Forum logo" class="forum-logo">
+        <h1 class="forum-title">{{.Title}}</h1>
+        </a>
+        <nav>
+            <div class="topbar">
+                <a href="#">Login</a>
+                <a href="#">Register</a>
+                <a href="#">My profile</a>
+                <a href="#">Logout</a>
+            </div>
+        </nav>
+    </header>
+
+    <div class="forum-container">
+    <nav>
+        <aside class="forum-sidebar">
+            <h3>Filters:</h3>
+            <ul>
+                <li><a href="#">All posts</a></li>
+                <li><a href="#">My posts</a></li>
+                <li><a href="#">Liked posts</a></li>
+            </ul>
+
+            <h3>Categories:</h3>
+            <ul>
+                <li><a href="#">Biographies</a></li>
+                <li><a href="#">Fantasy</a></li>
+                <li><a href="#">History</a></li>
+                <li><a href="#">Sci-Fi</a></li>
+                <li><a href="#">General Talk</a></li>
+            </ul>
+        </aside>
+    </nav>
+    <main>
+        {{template  "content" .}}
+    </main>
+    </div>
 </body>
 </html>
 {{ end }}

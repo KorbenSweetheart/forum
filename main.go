@@ -18,8 +18,11 @@ func main() {
 		tmpl.ExecuteTemplate(w, "layout", struct {
 			Title string
 			Posts []string
-		}{Title: "Some other Forum", Posts: []string{"Post 1", "Post 2", "Post 3"}})
+		}{Title: "Literary Lions", Posts: []string{"Post 1", "Post 2", "Post 3"}})
 	})
+
+	fs := http.FileServer(http.Dir("./static"))
+	http.Handle("/static/", http.StripPrefix("/static/", fs))
 
 	log.Println("Starting server on http://localhost:8080")
 	http.ListenAndServe(":8080", nil)
