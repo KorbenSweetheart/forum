@@ -2,16 +2,19 @@ package main
 
 import (
 	"forum/db"
-	"forum/log"
+	"log/slog"
+	"os"
 )
 
 func main() {
 
 	if err := db.Init(); err != nil {
-		log.Fatalf("failed to initialize database: %v", err)
+		slog.Error("failed to initialize database", "err", err)
+		os.Exit(1)
 	}
 
 	if err := db.Migrate(); err != nil {
-		log.Fatalf("failed to migrate database: %v", err)
+		slog.Error("failed to migrate database", "err", err)
+		os.Exit(1)
 	}
 }

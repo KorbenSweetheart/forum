@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"forum/config"
-	"forum/log"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"time"
@@ -71,19 +71,19 @@ func SessionCleanup(ctx context.Context) {
 		for {
 			select {
 			case <-ticker.C:
-				log.Info("starting expired sessions cleanup")
+				slog.Info("starting expired sessions cleanup")
 
 				queryCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 				_, err := db.ExecContext(queryCtx, q)
 				cancel()
 				if err != nil {
-					log.Errorf("failed to cleanup expired sessions: %v", err)
+					slog.Error("failed to cleanup expired sessions", "err", err)
 				}
 
-				log.Info("expired sessions cleanup finished")
+				slog.Info("expired sessions cleanup finished")
 			case <-ctx.Done():
 				ticker.Stop()
-				log.Info("session cleanup worker stopped")
+				slog.Info("session cleanup worker stopped")
 				return
 			}
 		}
