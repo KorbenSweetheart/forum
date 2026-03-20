@@ -2,7 +2,7 @@ package main
 
 import (
 	"html/template"
-	"log"
+	"log/slog"
 	"net/http"
 )
 
@@ -37,22 +37,12 @@ func main() {
 		tmpl.ExecuteTemplate(w, "layout", struct{ Title string }{Title: "Literary Lions"})
 	})
 
-	http.HandleFunc("/register", func(w http.ResponseWriter, r *http.Request) {
-		tmpl, err := template.ParseFiles(
-			"./templates/layout.html",
-			"./templates/pages/register.html",
-		)
-		if err != nil {
-			http.Error(w, "Error loading template: "+err.Error(), http.StatusInternalServerError)
-			return
-		}
-
-		tmpl.ExecuteTemplate(w, "layout", struct{ Title string }{Title: "Literary Lions"})
-	})
+	http.HandleFunc("GET /register", GetRegisterHandler)
+	http.HandleFunc("POST /register", PostRegisterHandler)
 
 	fs := http.FileServer(http.Dir("./static"))
 	http.Handle("/static/", http.StripPrefix("/static/", fs))
 
-	log.Println("Starting server on http://localhost:8080")
+	slog.Info("Starting server on http://localhost:8080")
 	http.ListenAndServe(":8080", nil)
 }
