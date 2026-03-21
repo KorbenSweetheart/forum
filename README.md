@@ -45,7 +45,12 @@ git clone https://gitea.kood.tech/villemiettinen1/forum
 cd forum
 ```
 
-2. Run the application
+2. Run migrations
+```bash
+go run ./cmd/migrate
+```
+
+3. Run the application
 ```bash
 go run ./cmd/server
 ```
