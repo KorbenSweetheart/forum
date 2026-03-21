@@ -675,21 +675,24 @@ POST /path  (server validates; writes to DB if valid)
 
 ### 10.2 Responsibility Matrix (Team of 3)
 
-| Area                          | Ivan?          | Ilir?             | Ville              |
-|-------------------------------|:--------------:|:-----------------:|:------------------:|
-| DB schema + migrations        | **Owner**      | Reviewer          | —                  |
-| Auth (register/login/session) | **Owner**      | Reviewer          | Reviewer           |
-| Post CRUD + category logic    | Reviewer       | **Owner**         | —                  |
-| Comment CRUD + threading      | Reviewer       | **Owner**         | —                  |
-| Reactions logic               | Reviewer       | **Owner**         | —                  |
-| Filtering logic               | Reviewer       | **Owner**         | —                  |
-| HTTP routing + middleware     | **Owner**      | Contributor       | —                  |
-| HTML templates (all pages)    | Reviewer       | Reviewer          | **Owner**          |
-| CSS (SO-inspired design)      | —              | —                 | **Owner**          |
-| Error pages                   | —              | Contributor       | **Owner**          |
-| Dockerfile + docker-compose   | **Owner**      | —                 | —                  |
-| README                        | **Owner**      | Contributor       | Contributor        |
-| Grading checklist audit       | **Owner**      | **Owner**         | **Owner**          |
+
+| Area                          | Ivan          | Ilir             | Ville              | Kate |
+|-------------------------------|:--------------:|:-----------------:|:------------------:|:----:|
+| DB schema + migrations        | **Owner**      | Reviewer          | —                  | —    |
+| Auth (register/login/session) | **Owner**      | Reviewer          | Reviewer           | —    |
+| Post CRUD + category logic    | Reviewer       | **Owner**         | —                  | —    |
+| Comment CRUD + threading      | Reviewer       | **Owner**         | —                  | —    |
+| Reactions logic               | Reviewer       | **Owner**         | —                  | —    |
+| Filtering logic               | Reviewer       | **Owner**         | —                  | —    |
+| HTTP routing + middleware     | **Owner**      | Contributor       | —                  | —    |
+| HTML templates (all pages)    | Reviewer       | Reviewer          | **Owner**          | Contributor  |
+| CSS (SO-inspired design)      | —              | —                 | Contributor       | **Owner**   |
+| Error pages                   | —              | Contributor       | **Owner**          | Reviewer |
+| Dockerfile + docker-compose   | **Owner**      | —                 | —                  | —    |
+| README                        | **Owner**      | Contributor       | Contributor        | Contributor |
+| Grading checklist audit       | **Owner**      | **Owner**         | **Owner**          | **Owner**|
+
+
 
 ### 10.3 Definition of Done
 
