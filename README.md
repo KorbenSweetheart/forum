@@ -41,21 +41,15 @@ The application
 1. Navigate to the project repo.
 
 ```bash
-git clone <GITEA_URL>
-cd pathfinder
+git clone https://gitea.kood.tech/villemiettinen1/forum
+cd forum
 ```
 
-2. Build the application
-
+2. Run the application
 ```bash
-go build -o pathfinder cmd/pathfinder/main.go
+go run ./cmd/server
 ```
 
-3. Run the application:
-
-```bash
-./pathfinder
-```
 
 > [!WARNING]
 > Boilerplate Ends.
