@@ -1,8 +1,7 @@
 package handlers
 
 import (
-	"bytes"
-	"html/template"
+	"forum/internal/template"
 	"log/slog"
 	"net/http"
 )
@@ -30,26 +29,10 @@ func (h *HomeHandler) HomeHandler(w http.ResponseWriter, r *http.Request) {
 		// Error usually means http.ErrNoCookie, so we just return empty history
 	}
 
-	tmpl, err := template.ParseFiles("./templates/layout.html", "./templates/pages/home.html")
-	if err != nil {
-		http.Error(w, "Error loading template", http.StatusInternalServerError) // TODO: Implement template 5xx
-		return
-	}
-
 	data := map[string]any{
 		"Title":   "Home Page | Literary Lions",
 		"Heading": "Welcome to the Literary Lions Forum",
 	}
 
-	var buf bytes.Buffer
-	if err := tmpl.ExecuteTemplate(&buf, "layout", data); err != nil {
-		http.Error(w, "Error rendering template", http.StatusInternalServerError) // TODO: Implement template 5xx
-		return
-	}
-
-	// slog.Info("buf", slog.String("buffer", buf.String()))
-
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.WriteHeader(http.StatusOK) // TODO: error status
-	buf.WriteTo(w)
+	template.Render(log, w, "pages/home.html", http.StatusOK, data)
 }

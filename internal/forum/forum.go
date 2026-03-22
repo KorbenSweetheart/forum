@@ -33,6 +33,7 @@ type DataProvider interface {
 	DeleteSession(ctx context.Context, uuid string) error
 	UserByEmailAndPasswordHash(ctx context.Context, email, passwordHash string) (model.User, error)
 	SessionByID(ctx context.Context, sessID string) (model.Session, error)
+	GetPostBySlug(ctx context.Context, slug string) *model.Post
 }
 
 type Forum struct {
@@ -181,4 +182,12 @@ func (f *Forum) ValidateSession(ctx context.Context, sessID string) (int64, stri
 
 func validateUsernameRegex(username string) bool {
 	return usernameRegex.MatchString(username)
+}
+
+func (f *Forum) GetPostBySlug(ctx context.Context, slug string) (model.Post, error) {
+	post := f.storage.GetPostBySlug(ctx, slug)
+	if post == nil {
+		return model.Post{}, fmt.Errorf("post not found")
+	}
+	return *post, nil
 }

@@ -1,29 +1,7 @@
-{{template "base" .}}
-
 {{define "content"}}
-<section class="post-container">
-    
-    <div class="post-hero">
-        <nav aria-label="Back navigation">
-            <a href="/category" class="back-pill">← Back</a>
-        </nav>
-    </div>
-
-    <aside class="sidebar">
-        
-        <header class="author-header">
-            <h1>{{ .Author.Name }}</h1>
-        </header>
-
-        <dl class="side-info">
-            
-            <div class="info-item">
-                <dt class="label">Date</dt>
-                <dd class="value">{{ .something }}</dd>
-            </div>
-        </dl>
-
-    </aside>
-</section>
-    
+<article class="post">
+    <h1>{{.Post.Title}}</h1>
+    <p>{{.Post.Slug}}</p>
+    <p>{{.Post.Body}}</p>
+</article>
 {{end}}

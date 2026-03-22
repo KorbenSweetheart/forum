@@ -25,7 +25,7 @@ func main() {
 
 	log.Info("connecting to database", slog.String("storagePath", config.DatabasePath))
 
-	db, err := sqlite.New(config.DatabasePath)
+	db, err := sqlite.New(config.DatabasePath, log)
 	if err != nil {
 		log.Error("database connection failed", sl.Err(err))
 		os.Exit(1)

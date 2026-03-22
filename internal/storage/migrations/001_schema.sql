@@ -30,26 +30,30 @@ CREATE TABLE IF NOT EXISTS posts (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
     title TEXT NOT NULL CHECK(length(trim(title)) > 0),
+    slug TEXT NOT NULL UNIQUE,
     body TEXT NOT NULL CHECK(length(trim(body)) > 0),
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id)
 );
 
-INSERT OR IGNORE INTO posts (id, user_id, title, body) VALUES (1, 1,
+INSERT OR IGNORE INTO posts (id, user_id, title, slug, body) VALUES (1, 1,
 'The Cost of a Shadow: Why Scar Broke the Circle',
+'the-cost-of-a-shadow-why-scar-broke-the-circle',
 'The tragedy of Mufasa’s fall isn’t just about a throne; 
 it’s about the lethal combination of resentment and a fragile ego. 
 Scar’s betrayal was never just a "villain doing villain things" 
 — it was a calculated response to a lifetime of being second-best.');
-INSERT OR IGNORE INTO posts (id, user_id, title, body) VALUES (2, 4,
+INSERT OR IGNORE INTO posts (id, user_id, title, slug, body) VALUES (2, 4,
 'Pumbaa and Timon: More Than Just Friends, They’re Ohana',
+'pumbaa-and-timon-more-than-just-friends-theyre-ohana',
 'Forget simple friendship. 
 Timon and Pumbaa represent a profound bond built on loyalty, trust, 
 and a shared philosophy that changed the very fabric of the Pride Lands. 
 Their "Hakuna Matata" isn’t just about avoiding problems; 
 it’s about choosing joy and finding family wherever you make it.');
-INSERT OR IGNORE INTO posts (id, user_id, title, body) VALUES (3, 3,
+INSERT OR IGNORE INTO posts (id, user_id, title, slug, body) VALUES (3, 3,
 'Recommend a new book to read',
+'recommend-a-new-book-to-read',
 '"Hakuna Matata" Friends. I have read The Lion King book and The Jungle Book. Could you please recommend what to read next?');
 
 

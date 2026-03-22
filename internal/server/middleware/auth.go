@@ -33,7 +33,7 @@ func NewAuthMiddleware(log *slog.Logger, provider SessionProvider) func(next htt
 
 			cookie, err := r.Cookie("session_id")
 			if err != nil {
-				http.Error(w, "Unauthorized", http.StatusUnauthorized)
+				http.Error(w, "Unauthorized", http.StatusUnauthorized) // TODO: Redirect to login page instead of showing error
 				return
 			}
 

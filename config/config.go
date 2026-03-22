@@ -14,6 +14,14 @@ const (
 )
 
 var Address = resolveAddress()
+var Environment = resolveEnvironment()
+
+func resolveEnvironment() string {
+	if env := os.Getenv("FORUM_ENV"); env != "" {
+		return env
+	}
+	return "development"
+}
 
 func resolveAddress() string {
 	if addr := os.Getenv("FORUM_ADDRESS"); addr != "" {

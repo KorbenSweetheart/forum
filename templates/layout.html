@@ -1,16 +1,17 @@
-{{ define "layout" }}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="icon" href="/static/assets/favicon.png" type="image/png">
     <title>{{.Title}}</title>
+    
 </head>
 <body>
     <header class="forum-header">
         <a href="/" class="home-link>">
-        <img src="/static/assets/favicon/lion-original.jpg" alt="Forum logo" class="forum-logo">
+        <img src="/static/assets/lion.jpg" alt="Forum logo" class="forum-logo">
         <h1 class="forum-title">{{.Title}}</h1>
         </a>
         <nav>
@@ -49,4 +50,3 @@
     </div>
 </body>
 </html>
-{{ end }}

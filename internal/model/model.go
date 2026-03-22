@@ -23,6 +23,7 @@ type Post struct {
 	UserID        *int64 // in case if user deleted
 	Username      string
 	Title         string
+	Slug          string
 	Body          string
 	CreatedAt     time.Time
 	ReactionScore int

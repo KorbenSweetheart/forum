@@ -13,6 +13,7 @@ type AccessProvider interface {
 	Register(ctx context.Context, email, name, pw string) (model.User, error)
 	Login(ctx context.Context, email, pw string) (model.Session, error)
 	ValidateSession(ctx context.Context, sessID string) (int64, string, error)
+	GetPostBySlug(ctx context.Context, slug string) (model.Post, error)
 }
 
 type Router struct {
@@ -48,7 +49,7 @@ func (r *Router) addRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /register", register.GetHandler)
 	mux.HandleFunc("POST /register", register.PostHandler)
 	mux.HandleFunc("GET /login", login.LoginHandler)
-	// mux.HandleFunc("/", notFoundHandler.NotFound) // for custom 404 page
+	mux.HandleFunc("GET /post/{slug}", handlers.HandleGetPost(r.log, r.ap))
 
 	fs := http.FileServer(http.Dir("./static"))
 	mux.Handle("/static/", http.StripPrefix("/static/", fs))

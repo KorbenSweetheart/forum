@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 
@@ -13,11 +14,12 @@ import (
 const driverName = "sqlite3"
 
 type Storage struct {
-	db *sql.DB
+	db  *sql.DB
+	log *slog.Logger
 }
 
 // New creates a new SQLite storages object.
-func New(path string) (*Storage, error) {
+func New(path string, log *slog.Logger) (*Storage, error) {
 	const op = "storage.sqlite.New"
 
 	// Ensure the directory exists before SQLite tries to open/create the file
@@ -41,7 +43,8 @@ func New(path string) (*Storage, error) {
 	db.SetMaxOpenConns(1)
 
 	return &Storage{
-		db: db,
+		db:  db,
+		log: log,
 	}, nil
 }
 
