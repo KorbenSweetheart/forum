@@ -32,10 +32,9 @@ func (r *Router) Handler() http.Handler {
 
 	r.addRoutes(mux)
 
-	auth := middleware.NewAuthMiddleware(r.log, r.ap)
 	reqID := middleware.NewReqIDMiddleware(r.log)
 	logMw := middleware.NewLoggingMiddleware(r.log)
-	handler := middleware.Chain(mux, reqID, logMw, auth)
+	handler := middleware.Chain(mux, reqID, logMw)
 	return handler
 }
 
