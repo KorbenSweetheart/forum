@@ -1,0 +1,101 @@
+package sqlite
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"forum/internal/model"
+)
+
+// CreateUser adds a single user record to database.
+func (s *Storage) CreateUser(ctx context.Context, u *model.User) error {
+	query := `
+        INSERT INTO users (email, username, password_hash)
+        VALUES (?, ?, ?);
+    `
+
+	result, err := s.db.ExecContext(ctx, query, u.Email, u.Username, u.PasswordHash)
+	if err != nil {
+		return fmt.Errorf("failed to insert user: %w", err)
+	}
+
+	// Retrieve the auto-incremented ID
+	id, err := result.LastInsertId()
+	if err != nil {
+		return fmt.Errorf("failed to get last insert id: %w", err)
+	}
+
+	// Update the pointer so the caller has the new ID
+	u.ID = id
+
+	return nil
+}
+
+// User fetches a single user record by it's ID.
+func (s *Storage) User(ctx context.Context, userID int64) (model.User, error) {
+	query := `SELECT id, email, username, password_hash, created_at FROM users WHERE id = ?`
+
+	var u model.User
+
+	err := s.db.QueryRowContext(ctx, query, userID).Scan(&u.ID, &u.Email, &u.Username, &u.PasswordHash)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return u, fmt.Errorf("user not found")
+		}
+		return u, fmt.Errorf("failed to fetch user: id %d, error %w", userID, err)
+	}
+
+	return u, nil
+}
+
+// UserByEmail fetches a single user record by email.
+func (s *Storage) UserByEmailAndPasswordHash(ctx context.Context, email, passwordHash string) (model.User, error) {
+	query := `SELECT id, email, username, password_hash, created_at FROM users WHERE email = ? AND password_hash = ?`
+
+	var u model.User
+
+	err := s.db.QueryRowContext(ctx, query, email, passwordHash).Scan(&u.ID, &u.Email, &u.Username, &u.PasswordHash, &u.CreatedAt)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return u, fmt.Errorf("user not found")
+		}
+		return u, fmt.Errorf("failed to fetch user: %w", err)
+	}
+
+	return u, nil
+}
+
+// UserByUsername fetches a single user record by username.
+func (s *Storage) UserByUsername(ctx context.Context, username string) (model.User, error) {
+	query := `SELECT id, email, username, password_hash, created_at FROM users WHERE username = ?`
+
+	var u model.User
+
+	err := s.db.QueryRowContext(ctx, query, username).Scan(&u.ID, &u.Email, &u.Username, &u.PasswordHash)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return u, fmt.Errorf("user not found")
+		}
+		return u, fmt.Errorf("failed to fetch user: %w", err)
+	}
+
+	return u, nil
+}
+
+// UserReaction returns a specific user's reaction to an item (1, -1, or 0 if none).
+func (s *Storage) UserReaction(ctx context.Context, userID int64, targetType string, targetID int64) (int, error) {
+	query := `SELECT value FROM reactions WHERE user_id = ? AND target_type = ? AND target_id = ?`
+
+	var value int
+	err := s.db.QueryRowContext(ctx, query, userID, targetType, targetID).Scan(&value)
+
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return 0, nil
+		}
+		return 0, fmt.Errorf("failed to fetch user reaction: %w", err)
+	}
+
+	return value, nil
+}
