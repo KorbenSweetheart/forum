@@ -12,6 +12,7 @@ import (
 type AccessProvider interface {
 	Register(ctx context.Context, email, name, pw string) (model.User, error)
 	Login(ctx context.Context, email, pw string) (model.Session, error)
+	ValidateSession(ctx context.Context, sessID string) (int64, string, error)
 }
 
 type Router struct {
@@ -31,9 +32,10 @@ func (r *Router) Handler() http.Handler {
 
 	r.addRoutes(mux)
 
+	auth := middleware.NewAuthMiddleware(r.log, r.ap)
 	reqID := middleware.NewReqIDMiddleware(r.log)
 	logMw := middleware.NewLoggingMiddleware(r.log)
-	handler := middleware.Chain(mux, reqID, logMw)
+	handler := middleware.Chain(mux, reqID, logMw, auth)
 	return handler
 }
 

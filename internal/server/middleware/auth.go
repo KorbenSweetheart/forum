@@ -21,12 +21,12 @@ type contextKey string
 
 const UserContextKey contextKey = "authUser"
 
-func NewAuthMiddleware(provider SessionProvider) func(next http.Handler) http.Handler {
-	slog.With(
+func NewAuthMiddleware(log *slog.Logger, provider SessionProvider) func(next http.Handler) http.Handler {
+	log.With(
 		slog.String("component", "middleware/auth"),
 	)
 
-	slog.Info("auth middleware enabled")
+	log.Info("auth middleware enabled")
 
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -37,9 +37,13 @@ func NewAuthMiddleware(provider SessionProvider) func(next http.Handler) http.Ha
 				return
 			}
 
+			log.Debug("validating session")
+
 			userID, username, err := provider.ValidateSession(r.Context(), cookie.Value)
 			if err != nil {
+				log.Debug("unable to validate session")
 				if errors.Is(err, storage.ErrInvalidSession) {
+					log.Debug("invalid session, deleting expired cookie")
 					// Delete the expired cookie
 					http.SetCookie(w, &http.Cookie{
 						Name:     "session_id",
@@ -56,6 +60,8 @@ func NewAuthMiddleware(provider SessionProvider) func(next http.Handler) http.Ha
 				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 				return
 			}
+
+			log.Debug("session is valid")
 
 			authUser := AuthUser{
 				ID:       userID,
