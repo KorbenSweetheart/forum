@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"forum/internal/domain"
+	"forum/internal/model"
 	"forum/internal/storage"
 	"log/slog"
 	"net/mail"
@@ -28,11 +28,11 @@ var (
 var usernameRegex = regexp.MustCompile(`^[a-zA-Z0-9_-]{3,32}$`)
 
 type DataProvider interface {
-	CreateUser(ctx context.Context, u *domain.User) error
-	CreateSession(ctx context.Context, sess domain.Session) error
+	CreateUser(ctx context.Context, u *model.User) error
+	CreateSession(ctx context.Context, sess model.Session) error
 	DeleteSession(ctx context.Context, uuid string) error
-	UserByEmailAndPasswordHash(ctx context.Context, email, passwordHash string) (domain.User, error)
-	SessionByID(ctx context.Context, sessID string) (domain.Session, error)
+	UserByEmailAndPasswordHash(ctx context.Context, email, passwordHash string) (model.User, error)
+	SessionByID(ctx context.Context, sessID string) (model.Session, error)
 }
 
 type Forum struct {
@@ -46,30 +46,31 @@ func New(s DataProvider) *Forum {
 }
 
 // Register creates a user profile, adds a record to the db table, prepopulates the ID, and returns it to the caller.
-func (f *Forum) Register(ctx context.Context, email, name, pw string) (domain.User, error) {
+func (f *Forum) Register(ctx context.Context, email, name, pw string) (model.User, error) {
+	const op = "forum.Register"
 
 	// TODO: Move into separate methods that will be called from the handler.
-	email = strings.TrimSpace(email)
+	email = strings.ToLower(strings.TrimSpace(email))
 	_, err := mail.ParseAddress(email)
 	if err != nil {
-		return domain.User{}, ErrInvalidEmail
+		return model.User{}, ErrInvalidEmail
 	}
 
 	if !validateUsernameRegex(name) {
-		return domain.User{}, ErrInvalidName
+		return model.User{}, ErrInvalidName
 	}
 
 	if len(pw) < 8 {
-		return domain.User{}, ErrInvalidPass
+		return model.User{}, ErrInvalidPass
 	}
 	// till here
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(pw), 9) // Rounds (Cost Factor): 9
 	if err != nil {
-		return domain.User{}, fmt.Errorf("failed to generate hash from password: %w", err)
+		return model.User{}, fmt.Errorf("failed to generate hash from password: %w", err)
 	}
 
-	u := &domain.User{
+	u := &model.User{
 		Email:        email,
 		Username:     name,
 		PasswordHash: string(hash),
@@ -79,7 +80,7 @@ func (f *Forum) Register(ctx context.Context, email, name, pw string) (domain.Us
 
 	// Note: User ID prepopulated from the db with LastInsertId() func.
 	if err := f.storage.CreateUser(ctx, u); err != nil {
-		return domain.User{}, fmt.Errorf("failed to create user: %w", err)
+		return model.User{}, fmt.Errorf("failed to create user: %w", err)
 	}
 
 	// log.Info("user registered successfully")
@@ -88,7 +89,7 @@ func (f *Forum) Register(ctx context.Context, email, name, pw string) (domain.Us
 }
 
 // Login creates a session if credentials are valid and returns a session data, username back to the caller.
-func (f *Forum) Login(ctx context.Context, email, pw string) (domain.Session, error) {
+func (f *Forum) Login(ctx context.Context, email, pw string) (model.Session, error) {
 	// const op = "forum.Login"
 
 	// log := f.log.With(
@@ -101,29 +102,29 @@ func (f *Forum) Login(ctx context.Context, email, pw string) (domain.Session, er
 
 	passHash, err := bcrypt.GenerateFromPassword([]byte(pw), 9) // Rounds (Cost Factor): 9
 	if err != nil {
-		return domain.Session{}, fmt.Errorf("failed to generate hash from password: %w", err)
+		return model.Session{}, fmt.Errorf("failed to generate hash from password: %w", err)
 	}
 
 	user, err := f.storage.UserByEmailAndPasswordHash(ctx, email, string(passHash))
 	if err != nil {
-		return domain.Session{}, ErrInvalidCreds
+		return model.Session{}, ErrInvalidCreds
 	}
 
 	slog.Info("creating session UUID")
 
 	uuid, err := uuid.NewV7()
 	if err != nil {
-		return domain.Session{}, fmt.Errorf("failed to create UUID: %w", err)
+		return model.Session{}, fmt.Errorf("failed to create UUID: %w", err)
 	}
 
-	sess := &domain.Session{
+	sess := &model.Session{
 		ID:       uuid.String(), // func Parse(s string) (UUID, error) to parse back to uuid
 		UserID:   user.ID,
 		Username: user.Username,
 	}
 
 	if err := f.storage.CreateSession(ctx, *sess); err != nil {
-		return domain.Session{}, fmt.Errorf("failed to create session record: %w", err)
+		return model.Session{}, fmt.Errorf("failed to create session record: %w", err)
 	}
 
 	slog.Info("session created successfully")

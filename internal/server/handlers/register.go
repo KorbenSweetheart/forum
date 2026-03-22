@@ -1,34 +1,38 @@
-package main
+package handlers
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
-	"forum/config"
-	"forum/forum"
-	"forum/internal/storage/sqlite"
+	"forum/internal/forum"
+	"forum/internal/lib/logger/sl"
+	"forum/internal/model"
 	"html/template"
 	"log/slog"
 	"net/http"
-	"os"
 )
 
-const SessionCookie = "session_id"
+const SessionCookie = "session_id" // TODO: move somewhere else
 
-func InitForum() *forum.Forum {
-
-	s, err := sqlite.New(config.DatabasePath)
-	if err != nil {
-		slog.Error("failed to init storage", slog.Any("error", err))
-		os.Exit(1) // TODO change later
-	}
-
-	return forum.New(s)
+type AccessProvider interface {
+	Register(ctx context.Context, email, name, pw string) (model.User, error)
+	Login(ctx context.Context, email, pw string) (model.Session, error)
 }
 
-var forumService = InitForum()
+type RegisterHandler struct {
+	log *slog.Logger
+	ap  AccessProvider
+}
 
-func GetRegisterHandler(w http.ResponseWriter, r *http.Request) {
+func NewRegisterHandler(log *slog.Logger, ap AccessProvider) *RegisterHandler {
+	return &RegisterHandler{
+		log: log,
+		ap:  ap,
+	}
+}
+
+func (h *RegisterHandler) GetHandler(w http.ResponseWriter, r *http.Request) {
 	tmpl, err := template.ParseFiles(
 		"./templates/layout.html",
 		"./templates/pages/register.html",
@@ -41,14 +45,20 @@ func GetRegisterHandler(w http.ResponseWriter, r *http.Request) {
 	tmpl.ExecuteTemplate(w, "layout", struct{ Title string }{Title: "Literary Lions"})
 }
 
-func PostRegisterHandler(w http.ResponseWriter, r *http.Request) {
+func (h *RegisterHandler) PostHandler(w http.ResponseWriter, r *http.Request) {
+	const op = "handlers.register.Post"
+
+	log := h.log.With(
+		slog.String("op", op),
+	)
 
 	email := r.PostFormValue("email")
 	username := r.PostFormValue("username")
 	password := r.PostFormValue("password")
 
+	log.Info("starting registration")
 	// Registration
-	user, err := forumService.Register(r.Context(), email, username, password)
+	user, err := h.ap.Register(r.Context(), email, username, password)
 	if err != nil {
 
 		errorsMsgs := make([]string, 0)
@@ -59,6 +69,7 @@ func PostRegisterHandler(w http.ResponseWriter, r *http.Request) {
 		// Render
 		tmpl, err := template.ParseFiles("./templates/layout.html", "./templates/pages/register.html")
 		if err != nil {
+			log.Error("failed parse template", sl.Err(err))
 			http.Error(w, "Error loading template", http.StatusInternalServerError) // TODO: Implement template 5xx
 			return
 		}
@@ -71,6 +82,7 @@ func PostRegisterHandler(w http.ResponseWriter, r *http.Request) {
 
 		var buf bytes.Buffer
 		if err := tmpl.ExecuteTemplate(&buf, "layout", data); err != nil {
+			log.Error("failed to render template", sl.Err(err))
 			http.Error(w, "Error rendering template", http.StatusInternalServerError) // TODO: Implement template 5xx
 			return
 		}
@@ -84,8 +96,9 @@ func PostRegisterHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Login in or redirect to login upon successful registration
+	log.Info("starting login in")
 
-	sess, err := forumService.Login(r.Context(), email, password)
+	sess, err := h.ap.Login(r.Context(), email, password)
 
 	// Create cookie and add sessID to the value, expiration date as sess expiration_at
 	http.SetCookie(w, &http.Cookie{
@@ -96,6 +109,10 @@ func PostRegisterHandler(w http.ResponseWriter, r *http.Request) {
 		HttpOnly: true,
 		SameSite: http.SameSiteStrictMode,
 	})
+
+	log.Info("cookies set")
+
+	// TODO: insert userID, Username into context
 
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }

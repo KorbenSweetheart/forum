@@ -11,7 +11,7 @@ If you haven't already, clone the repo and set up your remotes.
 
 ```bash
 git clone <GITEA_URL>
-cd <PROJECT DIR> # Make sure to cd into the actual folder name, not the URL!
+cd pathfinder # Make sure to cd into the actual folder name, not the URL!
 ```
 
 ### Configure Dual Remotes (Optional but Recommended)
@@ -24,40 +24,60 @@ To avoid forgetting to push to GitHub and causing branch divergence, we can conf
 
 ```bash
 # 1. Add GitHub as a second remote named 'github'
-git remote add origin <GITHUB_URL>
+git remote add github <GITHUB_URL>
 
 # 2. Tell Git to push to both Gitea and GitHub whenever you push to 'origin'
-git remote set-url --add --push origin <GITEA_URL>
 git remote set-url --add --push origin <GITHUB_URL>
+git remote set-url --add --push origin <GITEA_URL>
 ```
 *(Now, a standard `git push origin main` will update both automatically.)*
+
+### Another option is to configure `git config` in the repository
+
+Run the following command inside the project repository:
+
+```bash
+git config --edit
+```
+
+Look for the [remote "origin"] section. It likely looks like this:
+So you should have 1 fetch and 2 pushurl.
+
+```text
+[remote "origin"]
+    url = git@gitea.kood.tech:villemiettinen1/forum.git
+    fetch = +refs/heads/*:refs/remotes/origin/*
+    pushurl = git@github.com:KorbenSweetheart/forum.git
+    pushurl = git@gitea.kood.tech:villemiettinen1/forum.git
+```
 
 ## 2. The Feature Branch Workflow
 
 > [!CAUTION]
 > Rule #1: Never commit directly to main. Always work on a branch.
 
-### Step 1: Sync your local environment
+### 1: Sync your local environment
 Before starting new work, make sure your local main matches the repo.
 
 ```bash
-git checkout main
-git pull origin main
+git checkout my_feature_branch
+git fetch origin main
+git rebase origin/main
 ```
 
-### Step 2: Create a descriptive branch
+### 2: Create a descriptive branch
 
 Please follow a simplified feature branch naming, and use kebab case (all lowercase, spaces replaced by hyphens `-`).
 
 **Format:** `user-name/type/short-description`
-Examples: `ivan/feat/add-algorithm`, `ivan/fix/heap-overflow`, `ivan/docs/api-ref`
+Examples: `korben/feat/dijkstra-algorithm`, `korben/fix/heap-overflow`, `korben/docs/api-ref`
 
 ```bash
 git checkout -b <name-of-the-branch>
 # e.g., git checkout -b korben/feat/dijkstra-algorithm
 ```
 
-### Step 3: If you want to featch new changes from main into your branch
+### 3: If you want to featch new changes from main into your branch
 To download the latest changes from the remote server (origin) without touching your local main branch,
 and then neatly replays your feature commits on top of your teammate's new work.
 
@@ -73,6 +93,38 @@ git rebase origin/main
 > If you and your teammate edited the exact same lines of code, you might have to resolve conflicts step-by-step for each of your individual commits.
 >
 > If you have already pushed your branch to the remote server, you will have to `git push --force-with-lease` to update the remote branch after the rebase.
+
+### 4: If you want to get a branch locally
+
+```bash
+git fetch origin branch_name
+git switch -c branch_name origin/branch_name
+```
+
+This will create a local branch with the same name from origin one
+
+### 5: If you need to move files from one branch to another if needed (e.g. to push some files faster with PR)
+
+[How do I copy a version of a single file from one Git branch to another?](https://stackoverflow.com/questions/307579/how-do-i-copy-a-version-of-a-single-file-from-one-git-branch-to-another)
+
+Run this FROM the branch where you want the file to end up:
+```bash
+git checkout otherbranch myfile.txt
+```
+
+General formulas:
+
+```bash
+git checkout <commit_hash> <relative_path_to_file_or_dir>
+git checkout <remote_name>/<branch_name> <file_or_dir>
+```
+
+Some notes (from comments):
+- Using the commit hash, you can pull files from any commit
+- This works for files and directories
+- Overwrites the file myfile.txt and mydir
+- Wildcards don't work, but relative paths do
+- Multiple paths can be specified
 
 ## 3. Development & Committing
 
@@ -100,7 +152,7 @@ Format: `<type>(<scope>): <subject>`
 Good: `"feat(algo): implement priority queue for Dijkstra"`
 Bad: `"updates"`, `"Add Some Fixes."`
 
-### Step 4: Push changes to the branch
+### 4: Push changes to the branch
 ```bash
 # Push changes to the remote branch, NOT TO MAIN!
 git push -u origin <name-of-the-branch>
@@ -110,6 +162,8 @@ git push -u origin <name-of-the-branch>
 > `git config --global push.autoSetupRemote true`
 
 ## 4. Merging Code (The Pull Request)
+
+Always before RP run from your branch `git pull origin main --rebase`
 
 Once your feature is ready:
 
@@ -135,7 +189,6 @@ git push origin --delete <name-of-the-branch> # Deletes remote branch
 | See history | `git log --oneline --graph` |
 | Fix last commit message | `git commit --amend` |
 | Undo last commit | `git reset --soft HEAD~1` **(ONLY use this if you haven't pushed yet!)** |
-| Check list of local branches | `git branch` |
 | Switch branches | `git checkout <branch-name>` |
 | Discard local changes | `git checkout -- <file-name>` |
 

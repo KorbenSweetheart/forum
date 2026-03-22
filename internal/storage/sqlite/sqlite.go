@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"os"
-	"time"
+	"path/filepath"
 
 	_ "github.com/mattn/go-sqlite3"
 )
@@ -19,6 +19,11 @@ type Storage struct {
 // New creates a new SQLite storages object.
 func New(path string) (*Storage, error) {
 	const op = "storage.sqlite.New"
+
+	// Ensure the directory exists before SQLite tries to open/create the file
+	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+		return nil, fmt.Errorf("failed to create database directory: %w", err)
+	}
 
 	dsn := fmt.Sprintf("%s?_journal_mode=WAL&_foreign_keys=1&_busy_timeout=5000", path)
 
@@ -40,7 +45,7 @@ func New(path string) (*Storage, error) {
 	}, nil
 }
 
-// Init creates SQLite database.
+// Migrate creates SQLite database.
 func (s *Storage) Migrate(ctx context.Context, schemaPath string) error {
 
 	content, err := os.ReadFile(schemaPath)
@@ -64,33 +69,4 @@ func (s *Storage) Close() error {
 // DB returns the underlying sql.DB instance (useful for the migration tool).
 func (s *Storage) DB() *sql.DB {
 	return s.db
-}
-
-// SessionCleanup runs a delete quary every hour to clean up the expired sessions from the db.
-func (s *Storage) SessionCleanup(ctx context.Context) {
-	ticker := time.NewTicker(1 * time.Hour)
-
-	q := `DELETE FROM sessions WHERE expires_at < CURRENT_TIMESTAMP`
-
-	go func() {
-		for {
-			select {
-			case <-ticker.C:
-				// s.log.Info("starting expired sessions cleanup")
-
-				queryCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
-				_, err := s.db.ExecContext(queryCtx, q)
-				cancel()
-				if err != nil {
-					// s.log.Error("failed to cleanup expired sessions", sl.Err(err))
-				}
-
-				// s.log.Info("expired sessions cleanup finished")
-			case <-ctx.Done():
-				ticker.Stop()
-				// s.log.Info("session cleanup worker stopped")
-				return
-			}
-		}
-	}()
 }

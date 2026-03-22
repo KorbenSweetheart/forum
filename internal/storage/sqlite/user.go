@@ -5,11 +5,11 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"forum/internal/domain"
+	"forum/internal/model"
 )
 
 // CreateUser adds a single user record to database.
-func (s *Storage) CreateUser(ctx context.Context, u *domain.User) error {
+func (s *Storage) CreateUser(ctx context.Context, u *model.User) error {
 	query := `
         INSERT INTO users (email, username, password_hash)
         VALUES (?, ?, ?);
@@ -33,10 +33,10 @@ func (s *Storage) CreateUser(ctx context.Context, u *domain.User) error {
 }
 
 // User fetches a single user record by it's ID.
-func (s *Storage) User(ctx context.Context, userID int64) (domain.User, error) {
+func (s *Storage) User(ctx context.Context, userID int64) (model.User, error) {
 	query := `SELECT id, email, username, password_hash, created_at FROM users WHERE id = ?`
 
-	var u domain.User
+	var u model.User
 
 	err := s.db.QueryRowContext(ctx, query, userID).Scan(&u.ID, &u.Email, &u.Username, &u.PasswordHash)
 	if err != nil {
@@ -50,10 +50,10 @@ func (s *Storage) User(ctx context.Context, userID int64) (domain.User, error) {
 }
 
 // UserByEmail fetches a single user record by email.
-func (s *Storage) UserByEmailAndPasswordHash(ctx context.Context, email, passwordHash string) (domain.User, error) {
+func (s *Storage) UserByEmailAndPasswordHash(ctx context.Context, email, passwordHash string) (model.User, error) {
 	query := `SELECT id, email, username, password_hash, created_at FROM users WHERE email = ? AND password_hash = ?`
 
-	var u domain.User
+	var u model.User
 
 	err := s.db.QueryRowContext(ctx, query, email, passwordHash).Scan(&u.ID, &u.Email, &u.Username, &u.PasswordHash, &u.CreatedAt)
 	if err != nil {
@@ -67,10 +67,10 @@ func (s *Storage) UserByEmailAndPasswordHash(ctx context.Context, email, passwor
 }
 
 // UserByUsername fetches a single user record by username.
-func (s *Storage) UserByUsername(ctx context.Context, username string) (domain.User, error) {
+func (s *Storage) UserByUsername(ctx context.Context, username string) (model.User, error) {
 	query := `SELECT id, email, username, password_hash, created_at FROM users WHERE username = ?`
 
-	var u domain.User
+	var u model.User
 
 	err := s.db.QueryRowContext(ctx, query, username).Scan(&u.ID, &u.Email, &u.Username, &u.PasswordHash)
 	if err != nil {

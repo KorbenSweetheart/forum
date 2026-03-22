@@ -5,12 +5,12 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"forum/internal/domain"
+	"forum/internal/model"
 	"forum/internal/storage"
 )
 
 // CreateSession adds a single session record to database.
-func (s *Storage) CreateSession(ctx context.Context, sess domain.Session) error {
+func (s *Storage) CreateSession(ctx context.Context, sess model.Session) error {
 	query := `INSERT INTO sessions (id, user_id) VALUES (?, ?)`
 
 	_, err := s.db.ExecContext(ctx, query, sess.ID, sess.UserID)
@@ -42,7 +42,7 @@ func (s *Storage) DeleteSession(ctx context.Context, uuid string) error {
 }
 
 // SessionByID fetches a session record by sessionID.
-func (s *Storage) SessionByID(ctx context.Context, sessID string) (domain.Session, error) {
+func (s *Storage) SessionByID(ctx context.Context, sessID string) (model.Session, error) {
 	query := `
 		SELECT s.id, s.user_id, s.expires_at, s.created_at, u.username
 		FROM sessions s
@@ -50,14 +50,14 @@ func (s *Storage) SessionByID(ctx context.Context, sessID string) (domain.Sessio
 		WHERE s.id = ?
 	`
 
-	var sess domain.Session
+	var sess model.Session
 
 	err := s.db.QueryRowContext(ctx, query, sessID).Scan(&sess.ID, &sess.UserID, &sess.ExpiresAt, &sess.CreatedAt, &sess.Username)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return domain.Session{}, storage.ErrSessionNotFound
+			return model.Session{}, storage.ErrSessionNotFound
 		}
-		return domain.Session{}, fmt.Errorf("failed to fetch user session: %w", err)
+		return model.Session{}, fmt.Errorf("failed to fetch user session: %w", err)
 	}
 
 	return sess, nil
