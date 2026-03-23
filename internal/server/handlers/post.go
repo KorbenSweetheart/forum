@@ -24,8 +24,6 @@ func HandleGetPost(log *slog.Logger, ap PostProvider) http.HandlerFunc {
 			return
 		}
 
-		template.Render(log, w, "pages/post.html", http.StatusOK, map[string]any{
-			"Post": post,
-		})
+		template.Render(log, w, "pages/post.html", http.StatusOK, post)
 	})
 }

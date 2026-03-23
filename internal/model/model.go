@@ -18,16 +18,26 @@ type Session struct {
 	ExpiresAt time.Time
 	CreatedAt time.Time
 }
+
+type ReactionSummary struct {
+	Likes    int
+	Dislikes int
+	Views    int
+}
+
 type Post struct {
-	ID            int64
-	UserID        *int64 // in case if user deleted
-	Username      string
-	Title         string
-	Slug          string
-	Body          string
-	CreatedAt     time.Time
-	ReactionScore int
-	Categories    []Category
+	ID         int64
+	UserID     int64
+	Username   string
+	Title      string
+	Slug       string
+	Body       string
+	CreatedAt  time.Time
+	Categories []Category
+	Comments   *[]Comment
+	Reactions  *[]Reaction
+	*User
+	*ReactionSummary
 }
 
 type Category struct {
@@ -40,29 +50,22 @@ type Comment struct {
 	ID              int64
 	PostId          int64
 	UserID          int64
-	Username        string
 	ParentCommentId *int64
 	Body            string
 	CreatedAt       time.Time
-	ReactionScore   int
+	Comments        *[]Comment
+	Reactions       *[]Reaction
+	*User
+	*ReactionSummary
 }
 
 type Reaction struct {
-	ID         int
-	UserID     int
-	TargetType string // CHECK(target_type IN ('post', 'comment'))
-	TargetId   int
-	Value      int // CHECK(value IN (1, -1)) -— 1 = like, -1 = dislike
-}
-
-type ReactionSummary struct {
-	Upvotes   int
-	Downvotes int
-}
-
-type PostPage struct {
-	Post  Post
-	Users []User
+	ID        int
+	UserID    int
+	PostID    int
+	CommentID *int
+	Type      string // 'view', 'like', 'dislike'
+	CreatedAt time.Time
 }
 
 type LoginRequest struct {

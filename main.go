@@ -19,13 +19,11 @@ func main() {
 	shutdownCtx, shutdown := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer shutdown()
 
-	// Replace slog.NewTextHandler with slog.NewJSONHandler if needed
 	log := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelDebug}))
-	// slog.SetDefault(log) // if we want to make it a default global logger
 
-	log.Info("connecting to database", slog.String("storagePath", config.DatabasePath))
+	log.Info("connecting to database", slog.String("storagePath", config.StoragePath))
 
-	db, err := sqlite.New(config.DatabasePath, log)
+	db, err := sqlite.New(config.StoragePath, log)
 	if err != nil {
 		log.Error("database connection failed", sl.Err(err))
 		os.Exit(1)
@@ -38,13 +36,13 @@ func main() {
 		}
 	}()
 
-	log.Info("database connection established", slog.String("storagePath", config.DatabasePath))
+	log.Info("database connection established", slog.String("storagePath", config.StoragePath))
 
 	// DB initialization or migration
 	reqCtx, cancel := context.WithTimeout(shutdownCtx, 5*time.Second)
 	defer cancel()
 
-	log.Info("initializing the database", slog.String("storagePath", config.DatabasePath))
+	log.Info("initializing the database", slog.String("storagePath", config.StoragePath))
 
 	if err := db.Migrate(reqCtx, config.SchemaPath); err != nil {
 		log.Error("database initialization failed", sl.Err(err))

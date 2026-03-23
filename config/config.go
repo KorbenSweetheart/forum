@@ -6,7 +6,7 @@ import (
 )
 
 const (
-	DatabasePath    = "data/sqlite/storage.db"
+	StoragePath     = "data/sqlite/storage.db"
 	SchemaPath      = "internal/storage/migrations/001_schema.sql"
 	Timeout         = 4 * time.Second
 	IdleTimeout     = 60 * time.Second

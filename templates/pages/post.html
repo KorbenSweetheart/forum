@@ -1,7 +1,23 @@
 {{define "content"}}
 <article class="post">
-    <h1>{{.Post.Title}}</h1>
-    <p>{{.Post.Slug}}</p>
-    <p>{{.Post.Body}}</p>
+    <h1>{{.Title}}</h1>
+    <p>{{.Slug}}</p>
+    <p>{{.Body}}</p>
+    <div>🧑🏼 {{.User.Username}}</div>
+    <div>👍 {{.ReactionSummary.Likes}} 👎 {{.ReactionSummary.Dislikes}} 👁️ {{.ReactionSummary.Views}} 💬 {{len
+        .Comments}}</div>
 </article>
-{{end}}
+
+<section class="comments">
+    <h2>Comments</h2>
+    {{range .Comments}}
+    <div class="comment">
+        <p>{{.Body}}</p>
+        <div>🧑🏼 {{.User.Username}}</div>
+        <div>👍 {{.ReactionSummary.Likes}} 👎 {{.ReactionSummary.Dislikes}} 👁️ {{.ReactionSummary.Views}}</div>
+    </div>
+    {{else}}
+    <p>No comments yet.</p>
+    {{end}}
+
+    {{end}}

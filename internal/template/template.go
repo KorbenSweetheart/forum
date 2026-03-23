@@ -41,7 +41,7 @@ func getTemplateFunc() func(string) (*template.Template, error) {
 
 }
 
-func Render(log *slog.Logger, w http.ResponseWriter, tmplName string, statusCode int, data map[string]any) {
+func Render(log *slog.Logger, w http.ResponseWriter, tmplName string, statusCode int, data any) {
 	tmpl, err := getTemplate(tmplName)
 
 	if err != nil {

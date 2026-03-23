@@ -63,14 +63,17 @@ func NewLoggingMiddleware(log *slog.Logger) func(next http.Handler) http.Handler
 
 			t1 := time.Now()
 
-			// Defer the logging until AFTER the next handler returns
-			defer func() {
-				entry.Info("request completed",
-					slog.Int("status", rr.StatusCode),
-					slog.Int("bytes", rr.Bytes),
-					slog.String("duration", time.Since(t1).String()),
-				)
-			}()
+			// skip /favicon.ico requests
+			if r.URL.Path != "/favicon.ico" {
+				// Defer the logging until AFTER the next handler returns
+				defer func() {
+					entry.Info("request completed",
+						slog.Int("status", rr.StatusCode),
+						slog.Int("bytes", rr.Bytes),
+						slog.String("duration", time.Since(t1).String()),
+					)
+				}()
+			}
 
 			next.ServeHTTP(rr, r)
 		}
