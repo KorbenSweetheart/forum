@@ -46,6 +46,7 @@ func (r *Router) addRoutes(mux *http.ServeMux) {
 	login := handlers.NewLoginHandler(r.log)
 
 	mux.HandleFunc("GET /{$}", home.HomeHandler)
+	mux.HandleFunc("GET /cover", handlers.HandleCover)
 	mux.HandleFunc("GET /register", register.GetHandler)
 	mux.HandleFunc("POST /register", register.PostHandler)
 	mux.HandleFunc("GET /login", login.LoginHandler)
