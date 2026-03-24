@@ -65,6 +65,7 @@ func main() {
 
 	if err := server.RunServer(shutdownCtx, log, srv); err != nil {
 		log.Error("server stopped with error", sl.Err(err))
+		db.Close() // TODO: use it like this or move entire logic into run() error like we had it before.
 		os.Exit(1)
 	}
 
