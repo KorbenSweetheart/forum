@@ -1,6 +1,8 @@
 package handlers
 
 import (
+	"context"
+	"forum/internal/model"
 	"forum/internal/template"
 	"log/slog"
 	"net/http"
@@ -8,11 +10,17 @@ import (
 
 type HomeHandler struct {
 	log *slog.Logger
+	pp  HomeProvider
 }
 
-func NewHomeHandler(log *slog.Logger) *HomeHandler {
+type HomeProvider interface {
+	GetAllPosts(ctx context.Context) ([]model.Post, error)
+}
+
+func NewHomeHandler(log *slog.Logger, pp HomeProvider) *HomeHandler {
 	return &HomeHandler{
 		log: log,
+		pp:  pp,
 	}
 }
 
@@ -29,9 +37,16 @@ func (h *HomeHandler) HomeHandler(w http.ResponseWriter, r *http.Request) {
 		// Error usually means http.ErrNoCookie, so we just return empty history
 	}
 
+	posts, err := h.pp.GetAllPosts(r.Context())
+	if err != nil {
+		log.Debug("failed to get all posts", slog.Any("error", err))
+		posts = []model.Post{}
+	}
+
 	data := map[string]any{
 		"Title":   "Home Page | Literary Lions",
 		"Heading": "Welcome to the Literary Lions Forum",
+		"Posts":   posts,
 	}
 
 	template.Render(log, w, "pages/home.html", http.StatusOK, data)

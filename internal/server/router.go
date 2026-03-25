@@ -16,6 +16,7 @@ type AccessProvider interface {
 	ValidateSession(ctx context.Context, sessID string) (int64, string, error)
 	GetPostBySlug(ctx context.Context, slug string) (model.Post, error)
 	CreatePost(ctx context.Context, title string, body string, userId int64) (model.Post, error)
+	GetAllPosts(ctx context.Context) ([]model.Post, error)
 }
 
 type Router struct {
@@ -43,7 +44,7 @@ func (r *Router) Handler() http.Handler {
 
 func (r *Router) addRoutes(mux *http.ServeMux) {
 
-	home := handlers.NewHomeHandler(r.log)
+	home := handlers.NewHomeHandler(r.log, r.ap)
 	register := handlers.NewRegisterHandler(r.log, r.ap)
 	login := handlers.NewLoginHandler(r.log, r.ap)
 

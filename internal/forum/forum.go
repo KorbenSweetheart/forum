@@ -35,6 +35,7 @@ type DataProvider interface {
 	SessionByID(ctx context.Context, sessID string) (model.Session, error)
 	GetPostBySlug(ctx context.Context, slug string) (model.Post, error)
 	CreatePost(ctx context.Context, post model.Post) (model.Post, error)
+	GetAllPosts(ctx context.Context) ([]model.Post, error)
 }
 
 type Forum struct {
@@ -235,4 +236,12 @@ func (f *Forum) CreatePost(ctx context.Context, title string, body string, userI
 		return model.Post{}, fmt.Errorf("failed to create post: %w", err)
 	}
 	return sp, nil
+}
+
+func (f *Forum) GetAllPosts(ctx context.Context) ([]model.Post, error) {
+	posts, err := f.storage.GetAllPosts(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get all posts: %w", err)
+	}
+	return posts, nil
 }

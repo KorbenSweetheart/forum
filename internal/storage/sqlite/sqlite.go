@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"forum/internal/model"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -72,4 +73,27 @@ func (s *Storage) Close() error {
 // DB returns the underlying sql.DB instance (useful for the migration tool).
 func (s *Storage) DB() *sql.DB {
 	return s.db
+}
+
+func (s *Storage) GetAllPosts(ctx context.Context) ([]model.Post, error) {
+	rows, err := s.db.QueryContext(ctx, "SELECT id, title, body, user_id, slug FROM posts")
+	if err != nil {
+		return nil, fmt.Errorf("failed to query posts: %w", err)
+	}
+	defer rows.Close()
+
+	var posts []model.Post
+	for rows.Next() {
+		var p model.Post
+		if err := rows.Scan(&p.ID, &p.Title, &p.Body, &p.UserID, &p.Slug); err != nil {
+			return nil, fmt.Errorf("failed to scan post row: %w", err)
+		}
+		posts = append(posts, p)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("error iterating over post rows: %w", err)
+	}
+
+	return posts, nil
 }
