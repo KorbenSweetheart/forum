@@ -31,19 +31,30 @@ type DataProvider interface {
 	CreateUser(ctx context.Context, u *model.User) error
 	CreateSession(ctx context.Context, sess model.Session) error
 	DeleteSession(ctx context.Context, uuid string) error
-	UserByEmailAndPasswordHash(ctx context.Context, email, passwordHash string) (model.User, error)
+	UserByEmail(ctx context.Context, email string) (model.User, error)
 	SessionByID(ctx context.Context, sessID string) (model.Session, error)
-	GetPostBySlug(ctx context.Context, slug string) *model.Post
+	GetPostBySlug(ctx context.Context, slug string) (model.Post, error)
+	CreatePost(ctx context.Context, post model.Post) (model.Post, error)
 }
 
 type Forum struct {
 	storage DataProvider
+	log     *slog.Logger
 }
 
-func New(s DataProvider) *Forum {
+func New(s DataProvider, log *slog.Logger) *Forum {
 	return &Forum{
 		storage: s,
+		log:     log,
 	}
+}
+
+func (f *Forum) GeneratePasswordHash(password string) (string, error) {
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), 9) // Rounds (Cost Factor): 9
+	if err != nil {
+		return "", fmt.Errorf("failed to generate hash from password: %w", err)
+	}
+	return string(hash), nil
 }
 
 // Register creates a user profile, adds a record to the db table, prepopulates the ID, and returns it to the caller.
@@ -66,7 +77,7 @@ func (f *Forum) Register(ctx context.Context, email, name, pw string) (model.Use
 	}
 	// till here
 
-	hash, err := bcrypt.GenerateFromPassword([]byte(pw), 9) // Rounds (Cost Factor): 9
+	hash, err := f.GeneratePasswordHash(pw)
 	if err != nil {
 		return model.User{}, fmt.Errorf("failed to generate hash from password: %w", err)
 	}
@@ -99,15 +110,16 @@ func (f *Forum) Login(ctx context.Context, email, pw string) (model.Session, err
 
 	slog.Info("starting login")
 
-	email = strings.TrimSpace(email)
+	email = strings.ToLower(strings.TrimSpace(email))
 
-	passHash, err := bcrypt.GenerateFromPassword([]byte(pw), 9) // Rounds (Cost Factor): 9
+	user, err := f.storage.UserByEmail(ctx, email)
 	if err != nil {
-		return model.Session{}, fmt.Errorf("failed to generate hash from password: %w", err)
+		f.log.Debug("login failed", "email", email, "error", err)
+		return model.Session{}, ErrInvalidCreds
 	}
 
-	user, err := f.storage.UserByEmailAndPasswordHash(ctx, email, string(passHash))
-	if err != nil {
+	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(pw)); err != nil {
+		f.log.Debug("login failed", "email", email, "error", err)
 		return model.Session{}, ErrInvalidCreds
 	}
 
@@ -185,9 +197,42 @@ func validateUsernameRegex(username string) bool {
 }
 
 func (f *Forum) GetPostBySlug(ctx context.Context, slug string) (model.Post, error) {
-	post := f.storage.GetPostBySlug(ctx, slug)
-	if post == nil {
-		return model.Post{}, fmt.Errorf("post not found")
+	post, err := f.storage.GetPostBySlug(ctx, slug)
+	if err != nil {
+		return model.Post{}, fmt.Errorf("failed to get post by slug: %w", err)
 	}
-	return *post, nil
+	return post, nil
+}
+
+var nonAlphanumericRegex = regexp.MustCompile(`[^a-z0-9-]+`)
+
+func generateSlug(title string) string {
+	// Convert to lowercase
+	slug := strings.ToLower(title)
+
+	// Replace spaces and underscores with hyphens
+	slug = strings.ReplaceAll(slug, " ", "-")
+	slug = strings.ReplaceAll(slug, "_", "-")
+
+	// Remove all non-alphanumeric characters except hyphens
+	slug = nonAlphanumericRegex.ReplaceAllString(slug, "")
+
+	// Trim leading and trailing hyphens
+	slug = strings.Trim(slug, "-")
+
+	return slug
+}
+
+func (f *Forum) CreatePost(ctx context.Context, title string, body string, userId int64) (model.Post, error) {
+	post := model.Post{
+		Title:  title,
+		Body:   body,
+		UserID: &userId,
+		Slug:   generateSlug(title),
+	}
+	sp, err := f.storage.CreatePost(ctx, post)
+	if err != nil {
+		return model.Post{}, fmt.Errorf("failed to create post: %w", err)
+	}
+	return sp, nil
 }

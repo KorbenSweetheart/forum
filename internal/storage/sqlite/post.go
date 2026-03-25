@@ -4,10 +4,11 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"forum/internal/model"
 )
 
-func (s *Storage) GetPostBySlug(ctx context.Context, slug string) *model.Post {
+func (s *Storage) GetPostBySlug(ctx context.Context, slug string) (model.Post, error) {
 	post_query := `SELECT
 		p."id",
 		p."title",
@@ -39,10 +40,10 @@ func (s *Storage) GetPostBySlug(ctx context.Context, slug string) *model.Post {
 	err := s.db.QueryRowContext(ctx, post_query, slug).Scan(&p.ID, &p.Title, &p.Slug, &p.Body, &p.CreatedAt, &pu.ID, &pu.Email, &pu.Username, &pu.CreatedAt, &pr.Likes, &pr.Dislikes, &pr.Views)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil
+			return model.Post{}, fmt.Errorf("post not found: %w", err)
 		}
 		s.log.Error("failed to fetch post by slug", "slug", slug, "error", err)
-		return nil
+		return model.Post{}, fmt.Errorf("failed to fetch post by slug: %w", err)
 	}
 	p.User = &pu
 	p.ReactionSummary = &pr
@@ -74,7 +75,7 @@ func (s *Storage) GetPostBySlug(ctx context.Context, slug string) *model.Post {
 	rows, err := s.db.QueryContext(ctx, comments_query, p.ID)
 	if err != nil {
 		s.log.Error("failed to fetch comments for post", "post_id", p.ID, "error", err)
-		return &p
+		return model.Post{}, fmt.Errorf("failed to fetch comments for post: %w", err)
 	}
 	defer rows.Close()
 
@@ -96,5 +97,20 @@ func (s *Storage) GetPostBySlug(ctx context.Context, slug string) *model.Post {
 
 	p.Comments = &comments
 
-	return &p
+	return p, nil
+}
+
+func (s *Storage) CreatePost(ctx context.Context, post model.Post) (model.Post, error) {
+	query := `INSERT INTO posts (user_id, title, slug, body) VALUES (?, ?, ?, ?)`
+	result, err := s.db.ExecContext(ctx, query, post.UserID, post.Title, post.Slug, post.Body)
+	if err != nil {
+		return model.Post{}, fmt.Errorf("failed to insert post: %w", err)
+	}
+
+	id, err := result.LastInsertId()
+	if err != nil {
+		return model.Post{}, fmt.Errorf("failed to get last insert id: %w", err)
+	}
+	post.ID = &id
+	return post, nil
 }

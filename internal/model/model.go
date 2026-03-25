@@ -26,8 +26,8 @@ type ReactionSummary struct {
 }
 
 type Post struct {
-	ID         int64
-	UserID     int64
+	ID         *int64
+	UserID     *int64
 	Username   string
 	Title      string
 	Slug       string
@@ -47,9 +47,9 @@ type Category struct {
 }
 
 type Comment struct {
-	ID              int64
-	PostId          int64
-	UserID          int64
+	ID              *int64
+	PostId          *int64
+	UserID          *int64
 	ParentCommentId *int64
 	Body            string
 	CreatedAt       time.Time
@@ -60,9 +60,9 @@ type Comment struct {
 }
 
 type Reaction struct {
-	ID        int
-	UserID    int
-	PostID    int
+	ID        *int
+	UserID    *int
+	PostID    *int
 	CommentID *int
 	Type      string // 'view', 'like', 'dislike'
 	CreatedAt time.Time

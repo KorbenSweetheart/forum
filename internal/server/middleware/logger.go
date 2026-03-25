@@ -56,9 +56,11 @@ func NewLoggingMiddleware(log *slog.Logger) func(next http.Handler) http.Handler
 			entry := log.With(
 				slog.String("method", r.Method),
 				slog.String("path", r.URL.Path),
-				slog.String("request_id", reqID),
-				slog.String("remote_addr", r.RemoteAddr),
-				slog.String("user_agent", r.UserAgent()),
+				// Please let's log only what we need while development, we're not going
+				// to make a living off of these logs.
+				// slog.String("request_id", reqID),
+				// slog.String("remote_addr", r.RemoteAddr),
+				// slog.String("user_agent", r.UserAgent()),
 			)
 
 			// Wrap the writer
