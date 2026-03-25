@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"forum/internal/model"
+	"forum/internal/storage"
 )
 
 // CreateUser adds a single user record to database.
@@ -50,17 +51,17 @@ func (s *Storage) User(ctx context.Context, userID int64) (model.User, error) {
 }
 
 // UserByEmail fetches a single user record by email.
-func (s *Storage) UserByEmailAndPasswordHash(ctx context.Context, email, passwordHash string) (model.User, error) {
-	query := `SELECT id, email, username, password_hash, created_at FROM users WHERE email = ? AND password_hash = ?`
+func (s *Storage) UserByEmail(ctx context.Context, email string) (model.User, error) {
+	query := `SELECT id, email, username, password_hash, created_at FROM users WHERE email = ?`
 
 	var u model.User
 
-	err := s.db.QueryRowContext(ctx, query, email, passwordHash).Scan(&u.ID, &u.Email, &u.Username, &u.PasswordHash, &u.CreatedAt)
+	err := s.db.QueryRowContext(ctx, query, email).Scan(&u.ID, &u.Email, &u.Username, &u.PasswordHash, &u.CreatedAt)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return u, fmt.Errorf("user not found")
+			return u, storage.ErrUserNotFound
 		}
-		return u, fmt.Errorf("failed to fetch user: %w", err)
+		return u, fmt.Errorf("failed to fetch user by email: %w", err)
 	}
 
 	return u, nil
