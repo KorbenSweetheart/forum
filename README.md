@@ -28,36 +28,54 @@
 
 The application
 
+> [!WARNING]
+> Boilerplate Ends.
+
 ## Installation
 
 ### Prerequisites
 
 * **Go:** Version 1.22 or higher.
+* **Docker:** Version x or higher.
 
 ## Quick Start
 
-### 1. Clone the repo
-
-1. Navigate to the project repo.
+### 1. Clone the project repo.
 
 ```bash
 git clone https://gitea.kood.tech/villemiettinen1/forum
 cd forum
 ```
 
-2. Run migrations
+### 2. Build Docker Image
+
+> [!TIP]
+> Use the manual option if you want to practice or learn how it works.
+
+#### 2.1 Automatic Option (Docker Compose)
+
+1 Run docker compose
 ```bash
-go run ./cmd/migrate
+docker compose up -d --build   
 ```
 
-3. Run the application
+### 2.2 Manual Option
+
+2. Run docker commands one by one
 ```bash
-go run ./cmd/server
+# Example: docker build -t forum:v1.0 . 
+docker build -t <image-tag> .
+# Example: docker run -d -p 8080:8080 -v forum_data:/app/data --name forum-container forum:v1.0
+docker run -d -p 8080:8080 -v forum_data:/app/data --name <container-name> <image-tag>
 ```
 
+### Usefil Commands
 
-> [!WARNING]
-> Boilerplate Ends.
+```bash
+docker help
+docker ps -a
+docker logs <container-name>
+```
 
 ## Structure
 
