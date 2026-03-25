@@ -14,6 +14,7 @@ type AccessProvider interface {
 	Login(ctx context.Context, email, pw string) (model.Session, error)
 	ValidateSession(ctx context.Context, sessID string) (int64, string, error)
 	GetPostBySlug(ctx context.Context, slug string) (model.Post, error)
+	CreatePost(ctx context.Context, title string, body string, userId int64) (model.Post, error)
 }
 
 type Router struct {
@@ -43,14 +44,19 @@ func (r *Router) addRoutes(mux *http.ServeMux) {
 
 	home := handlers.NewHomeHandler(r.log)
 	register := handlers.NewRegisterHandler(r.log, r.ap)
-	login := handlers.NewLoginHandler(r.log)
+	login := handlers.NewLoginHandler(r.log, r.ap)
+
+	authMiddleWare := middleware.NewAuthMiddleware(r.log, r.ap)
 
 	mux.HandleFunc("GET /{$}", home.HomeHandler)
 	mux.HandleFunc("GET /cover", handlers.HandleCover)
 	mux.HandleFunc("GET /register", register.GetHandler)
 	mux.HandleFunc("POST /register", register.PostHandler)
-	mux.HandleFunc("GET /login", login.LoginHandler)
-	mux.HandleFunc("GET /post/{slug}", handlers.HandleGetPost(r.log, r.ap))
+	mux.HandleFunc("/login", login.LoginHandler)
+	mux.Handle("GET /post/{slug}", handlers.HandleGetPost(r.log, r.ap))
+	mux.Handle("/new-post", authMiddleWare(handlers.HandleCreatePost(r.log, r.ap)))
+	// Dev-only: SSE endpoint for auto-reload on server restart.
+	mux.HandleFunc("GET /dev/reload", handlers.HandleDevReload(r.log))
 
 	fs := http.FileServer(http.Dir("./static"))
 	mux.Handle("/static/", http.StripPrefix("/static/", fs))
