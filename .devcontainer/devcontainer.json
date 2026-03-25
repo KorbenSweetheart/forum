@@ -6,6 +6,7 @@
 	"features": {
 		"ghcr.io/devcontainers/features/go:1": {
 			"version": "1.25.0"
-		}
-	}
+		},
+	},
+	"postCreateCommand": "go install github.com/air-verse/air@latest"
 }
