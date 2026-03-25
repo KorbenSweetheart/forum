@@ -12,8 +12,4 @@
     connected = true;
   };
 
-  es.onmessage = function (event) {
-    console.log('Received reload message:', event.data);
-  };
-
 }());
