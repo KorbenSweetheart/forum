@@ -21,8 +21,8 @@ FROM alpine:3.23
 
 WORKDIR /app
 
-ENV FORUM_ENV=development
-ENV FORUM_ADDRESS=:8080
+ENV FORUM_ENV=production
+ENV FORUM_ADDRESS=:80
 
 # Adding user, to not run from root access (security measures!)
 RUN adduser -D appuser && \

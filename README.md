@@ -11,12 +11,13 @@
 > Project Context: Developed in 2026 as part of the Go Module within a project-based coding program.
 
 ---
-> [!WARNING]
-> The rest is a boilerplate.
-
 ## Task learning objectives:
 
-- bla bla bla
+- The basics of web development: HTML, HTTP, sessions, and cookies.
+- Using and setting up Docker.
+- SQL language and database manipulation.
+- The basics of encryption.
+- Docker essentials: Installation, configuration, image creation, container management, and best practices.
 
 ## Key learnings and Results:
 
@@ -28,15 +29,12 @@
 
 The application
 
-> [!WARNING]
-> Boilerplate Ends.
-
 ## Installation
 
 ### Prerequisites
 
 * **Go:** Version 1.22 or higher.
-* **Docker:** Version x or higher.
+* **Docker:** Version 29.3.0 or higher.
 
 ## Quick Start
 
@@ -65,8 +63,8 @@ docker compose up -d --build
 ```bash
 # Example: docker build -t forum:v1.0 . 
 docker build -t <image-tag> .
-# Example: docker run -d -p 8080:8080 -v forum_data:/app/data --name forum-container forum:v1.0
-docker run -d -p 8080:8080 -v forum_data:/app/data --name <container-name> <image-tag>
+# Example: docker run -d -p 80:80 -v forum_data:/app/data --name forum-container forum:v1.0
+docker run -d -p 80:80 -v forum_data:/app/data --name <container-name> <image-tag>
 ```
 
 ### Usefil Commands
