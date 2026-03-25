@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"forum/config"
 	"forum/internal/model"
 	"forum/internal/server/handlers"
 	"forum/internal/server/middleware"
@@ -58,4 +59,10 @@ func (r *Router) addRoutes(mux *http.ServeMux) {
 
 	fs := http.FileServer(http.Dir("./static"))
 	mux.Handle("/static/", http.StripPrefix("/static/", fs))
+
+	if config.Environment == "development" {
+		// Dev-only: SSE endpoint for auto-reload on server restart.
+		mux.HandleFunc("GET /dev/reload", handlers.HandleDevReload(r.log))
+	}
+
 }

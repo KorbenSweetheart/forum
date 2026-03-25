@@ -6,6 +6,18 @@
 	"features": {
 		"ghcr.io/devcontainers/features/go:1": {
 			"version": "1.25.0"
+		},
+		"ghcr.io/devcontainers/features/docker-outside-of-docker": {
+			"version": "latest",
+			"moby": "false"
+		}
+	},
+	"postCreateCommand": "go install github.com/air-verse/air@latest",
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				"ms-vscode-remote.remote-containers"
+			]
 		}
 	}
 }

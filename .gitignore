@@ -28,6 +28,10 @@ GEMINI.md
 # Dependency directories (remove the comment below to include it)
 # vendor/
 
+# air build output
+tmp/
+build-errors.log
+
 # Go workspace file
 go.work
 go.work.sum
