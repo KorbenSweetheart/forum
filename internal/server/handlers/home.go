@@ -30,7 +30,7 @@ func (h *HomeHandler) HomeHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	data := map[string]any{
-		"Title":   "Home Page | Literary Lions",
+		"Title":   "Home Page | Literary Tigers",
 		"Heading": "Welcome to the Literary Lions Forum",
 	}
 

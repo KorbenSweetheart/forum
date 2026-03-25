@@ -7,6 +7,11 @@ import (
 	"time"
 )
 
+const (
+	devReloadRetryInterval = 1 * time.Second
+	devReloadHeartbeat     = 15 * time.Second
+)
+
 // HandleDevReload is an SSE endpoint used only during development.
 // It holds the connection open; when the server restarts the connection
 // drops, the browser detects the reconnect and reloads the page.
@@ -26,10 +31,11 @@ func HandleDevReload(log *slog.Logger) http.HandlerFunc {
 		w.Header().Set("Connection", "keep-alive")
 		w.Header().Set("X-Accel-Buffering", "no") // disable nginx/proxy buffering
 
+		fmt.Fprintf(w, "retry: %d\n", devReloadRetryInterval.Milliseconds())
 		fmt.Fprintf(w, ": connected\n\n")
 		flusher.Flush()
 
-		ticker := time.NewTicker(15 * time.Second)
+		ticker := time.NewTicker(devReloadHeartbeat)
 		defer ticker.Stop()
 
 		for {
