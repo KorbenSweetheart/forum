@@ -55,8 +55,6 @@ func (r *Router) addRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/login", login.LoginHandler)
 	mux.Handle("GET /post/{slug}", handlers.HandleGetPost(r.log, r.ap))
 	mux.Handle("/new-post", authMiddleWare(handlers.HandleCreatePost(r.log, r.ap)))
-	// Dev-only: SSE endpoint for auto-reload on server restart.
-	mux.HandleFunc("GET /dev/reload", handlers.HandleDevReload(r.log))
 
 	fs := http.FileServer(http.Dir("./static"))
 	mux.Handle("/static/", http.StripPrefix("/static/", fs))
