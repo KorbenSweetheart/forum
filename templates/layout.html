@@ -21,9 +21,18 @@
         </a>
         <nav class="forum-header-nav" aria-label="Primary">
             <div class="topbar">
+                <form method="GET" action="/search" class="search-form">
+                        <input 
+                        type="text" 
+                        name="q" 
+                        placeholder="Search posts..." 
+                        class="search-input"
+                        >
+        <button type="submit" class="search-btn">🔍</button>
+    </form>
                 <a href="/login">Login</a>
                 <a href="/register">Register</a>
-                <a href="#">My profile</a>
+                <a href="/myprofile">My profile</a>
                 <a href="#">Logout</a>
             </div>
         </nav>
@@ -34,18 +43,18 @@
             <aside class="forum-sidebar">
                 <h3>Filters:</h3>
                 <ul>
-                    <li><a href="#">All posts</a></li>
-                    <li><a href="#">My posts</a></li>
-                    <li><a href="#">Liked posts</a></li>
+                    <li><a href="/?filter=all">All posts</a></li>
+                    <li><a href="/?filter=myposts">My posts</a></li>
+                    <li><a href="/?filter=liked">Liked posts</a></li>
                 </ul>
 
                 <h3>Categories:</h3>
                 <ul>
-                    <li><a href="#">Biographies</a></li>
-                    <li><a href="#">Fantasy</a></li>
-                    <li><a href="#">History</a></li>
-                    <li><a href="#">Sci-Fi</a></li>
-                    <li><a href="#">General Talk</a></li>
+                    <li><a href="/?filter=biographies">Biographies</a></li>
+                    <li><a href="/?filter=fantasy">Fantasy</a></li>
+                    <li><a href="/?filter=history">History</a></li>
+                    <li><a href="/?filter=scifi">Sci-Fi</a></li>
+                    <li><a href="/?filter=general">General Talk</a></li>
                 </ul>
             </aside>
         </nav>

@@ -1,37 +1,30 @@
 {{define "content"}}
-<a href="/post/recommend-a-new-book-to-read" class="post-card-link">
-    <article class="post home-post">
-        <h1 class="post-title">Recommend a new book to read</h1>
-        <p class="post-tag">Biographies</p>
-        <p class="post-body">"Hakuna Matata" Friends. I have read The Lion King book and The Jungle Book. Could you please recommend what to read next?</p>
-        <div class="post-meta">
-            <span class="post-pill">🧑🏼 Pumbaa</span>
-            <span class="post-pill">👍 1 👎 0 👁️ 0 💬 1</span>
-        </div>
-    </article>
-</a>
 
-<a href="/post/recommend-a-new-book-to-read" class="post-card-link">
-    <article class="post home-post">
+<article class="post home-post">
+    <a href="/post/recommend-a-new-book-to-read" class="post-card-link">
         <h1 class="post-title">Recommend a new book to read</h1>
         <p class="post-tag">Biographies</p>
-        <p class="post-body">"Hakuna Matata" Friends. I have read The Lion King book and The Jungle Book. Could you please recommend what to read next?</p>
-        <div class="post-meta">
-            <span class="post-pill">🧑🏼 Pumbaa</span>
-            <span class="post-pill">👍 1 👎 0 👁️ 0 💬 1</span>
-        </div>
-    </article>
-</a>
+        <p class="post-body">
+            "Hakuna Matata" Friends. I have read The Lion King book and The Jungle Book.
+            Could you please recommend what to read next?
+        </p>
+    </a>
 
-<a href="/post/recommend-a-new-book-to-read" class="post-card-link">
-    <article class="post home-post">
-        <h1 class="post-title">Recommend a new book to read</h1>
-        <p class="post-tag">Biographies</p>
-        <p class="post-body">"Hakuna Matata" Friends. I have read The Lion King book and The Jungle Book. Could you please recommend what to read next?</p>
-        <div class="post-meta">
-            <span class="post-pill">🧑🏼 Pumbaa</span>
-            <span class="post-pill">👍 1 👎 0 👁️ 0 💬 1</span>
-        </div>
-    </article>
-</a>
+    <div class="post-meta">
+        <span class="post-pill">🧑🏼 Pumbaa</span>
+
+        <span class="post-pill">
+            <form method="POST" action="/posts/{{.ID}}/like" style="display:inline;">
+                <button type="submit" class="like">👍 2 </button>
+            </form>
+
+            <form method="POST" action="/posts/{{.ID}}/dislike" style="display:inline;">
+                <button type="submit" class="dislike">👎 0</button>
+            </form>
+
+            <button type="submit" class="view">👁️ 1</button> 
+            <button type="submit" class="comicon">💬 0</button>
+        </span>
+    </div>
+</article>
 {{end}}
