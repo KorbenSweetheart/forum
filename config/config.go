@@ -36,4 +36,6 @@ const (
 	SchemaPath      = "internal/storage/migrations/001_schema.sql"
 	IdleTimeout     = 60 * time.Second
 	ShutdownTimeout = 5 * time.Second
+	SessionCookie   = "session_id"
+	ProtectedPrefix = "/user"
 )

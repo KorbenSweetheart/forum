@@ -38,9 +38,9 @@ func HandleCreatePost(log *slog.Logger, ap PostProvider) http.Handler {
 			return
 		case http.MethodPost:
 			title, body := r.FormValue("title"), r.FormValue("body")
-			mau := r.Context().Value(middleware.UserContextKey).(middleware.AuthUser)
+			mau := r.Context().Value(middleware.UserContextKey).(model.AuthUserData)
 
-			post, err := ap.CreatePost(r.Context(), title, body, mau.ID)
+			post, err := ap.CreatePost(r.Context(), title, body, mau.UserID)
 			if err != nil {
 				log.Error("failed to create post", "error", err)
 				http.Error(w, "Failed to create post", http.StatusInternalServerError) // TODO: Better error handling and user feedback

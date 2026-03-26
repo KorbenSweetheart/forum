@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"forum/config"
 	"forum/internal/template"
 	"log/slog"
 	"net/http"
@@ -18,6 +19,10 @@ func NewLoginHandler(log *slog.Logger, ap AccessProvider) *LoginHandler {
 	}
 }
 
+// TODO:
+// Open Redirect Protection: When using the ?next= redirect, always validate that the URL starts with /.
+// If you don't, a hacker could send a link like forum.com/login?next=http://evil.com to steal credentials.
+
 func (h *LoginHandler) LoginHandler(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodGet:
@@ -33,7 +38,7 @@ func (h *LoginHandler) LoginHandler(w http.ResponseWriter, r *http.Request) {
 
 		// Create cookie and add sessID to the value, expiration date as sess expiration_at
 		http.SetCookie(w, &http.Cookie{
-			Name:     SessionCookie,
+			Name:     config.SessionCookie,
 			Value:    sess.ID,
 			Expires:  sess.ExpiresAt,
 			MaxAge:   0,

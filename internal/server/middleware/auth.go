@@ -3,23 +3,72 @@ package middleware
 import (
 	"context"
 	"errors"
+	"forum/internal/lib/logger/sl"
+	"forum/internal/model"
 	"forum/internal/storage"
 	"log/slog"
 	"net/http"
+	"net/url"
 )
 
 type SessionProvider interface {
 	ValidateSession(ctx context.Context, sessID string) (int64, string, error)
 }
 
-type AuthUser struct {
-	ID       int64
-	Username string
-}
-
 type contextKey string
 
-const UserContextKey contextKey = "authUser"
+const UserContextKey contextKey = "AuthUserData"
+
+func NewSessionLoaderMiddleware(log *slog.Logger, provider SessionProvider) func(next http.Handler) http.Handler {
+	log.With(
+		slog.String("component", "middleware/SessionLoader"),
+	)
+
+	log.Info("session loader middleware enabled")
+
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			cookie, err := r.Cookie("session_id")
+			if err != nil {
+				// no cookie == guest user
+				next.ServeHTTP(w, r)
+				return
+			}
+
+			// TODO: replace with Redis or in-memory cache
+			log.Debug("validating session")
+
+			userID, username, err := provider.ValidateSession(r.Context(), cookie.Value)
+			if err != nil {
+				if errors.Is(err, storage.ErrInvalidSession) {
+					log.Debug("invalid or expired session, deleting cookie")
+					http.SetCookie(w, &http.Cookie{
+						Name:     "session_id",
+						Value:    "",
+						Path:     "/",
+						MaxAge:   -1,
+						HttpOnly: true,
+					})
+					log.Debug("cookie deleted, moving on")
+					next.ServeHTTP(w, r)
+					return
+				}
+				log.Error("session validation failed", sl.Err(err))
+				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+				return
+			}
+
+			user := model.AuthUserData{
+				UserID:   userID,
+				Username: username,
+				SessID:   cookie.Value,
+			}
+
+			ctx := context.WithValue(r.Context(), UserContextKey, user)
+			next.ServeHTTP(w, r.WithContext(ctx))
+		})
+	}
+}
 
 func NewAuthMiddleware(log *slog.Logger, provider SessionProvider) func(next http.Handler) http.Handler {
 	log.With(
@@ -31,46 +80,22 @@ func NewAuthMiddleware(log *slog.Logger, provider SessionProvider) func(next htt
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 
-			cookie, err := r.Cookie("session_id")
-			if err != nil {
-				http.Error(w, "Unauthorized", http.StatusUnauthorized) // TODO: Redirect to login page instead of showing error
+			_, ok := r.Context().Value(UserContextKey).(model.AuthUserData)
+			if !ok {
+				// Юзера в контексте нет -> редирект
+				log.Debug("auth user data is not present in the context")
+				loginURL := "/login?next=" + url.QueryEscape(r.URL.Path)
+				log.Debug("redirecting to login page, url.QueryEscape(r.URL.Path): ", slog.String("loginURL", loginURL))
+				http.Redirect(w, r, loginURL, http.StatusSeeOther)
 				return
 			}
 
-			log.Debug("validating session")
-
-			userID, username, err := provider.ValidateSession(r.Context(), cookie.Value)
-			if err != nil {
-				log.Debug("unable to validate session")
-				if errors.Is(err, storage.ErrInvalidSession) {
-					log.Debug("invalid session, deleting expired cookie")
-					// Delete the expired cookie
-					http.SetCookie(w, &http.Cookie{
-						Name:     "session_id",
-						Value:    "",
-						Path:     "/",
-						MaxAge:   -1,
-						HttpOnly: true,
-					})
-					http.Error(w, "Unauthorized", http.StatusUnauthorized)
-					return
-				}
-
-				// log.Error("session validation failed", sl.Err(err))
-				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-				return
-			}
-
-			log.Debug("session is valid")
-
-			authUser := AuthUser{
-				ID:       userID,
-				Username: username,
-			}
-
-			// Inject the userID into the context
-			ctx := context.WithValue(r.Context(), UserContextKey, authUser)
-			next.ServeHTTP(w, r.WithContext(ctx))
+			next.ServeHTTP(w, r)
 		})
 	}
+}
+
+func GetUser(ctx context.Context) (model.AuthUserData, bool) {
+	user, ok := ctx.Value(UserContextKey).(model.AuthUserData)
+	return user, ok
 }
