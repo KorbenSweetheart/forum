@@ -1,8 +1,7 @@
 {{ define "content" }}
-<div class="login-container">
-    <h2>Login</h2>
-    
-    <form action="/login" method="POST">
+<section class="auth-panel login-container">
+    <h2 class="auth-title">Login</h2>
+    <form class="auth-form" action="/login" method="POST">
         <label for="email">Email:</label>
         <input type="email" name="email" id="email" required>
 
@@ -11,5 +10,5 @@
 
         <button type="submit">Login</button>
     </form>
-</div>
+</section>
 {{ end }}

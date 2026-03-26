@@ -1,0 +1,34 @@
+{{define "content"}}
+<section class="profile-page">
+    <section class="profile-card">
+        <h2>{{.Data.Name}}</h2>
+        <p>Email: {{.Data.Email}}</p>
+        <p>Reader type: {{.Data.ReaderType}}</p>
+    </section>
+
+    <section class="profile-grid">
+        <article class="profile-stat">
+            <strong>Posts</strong>
+            <span>{{.Data.Posts}}</span>
+        </article>
+        <article class="profile-stat">
+            <strong>Comments</strong>
+            <span>{{.Data.Comments}}</span>
+        </article>
+        <article class="profile-stat">
+            <strong>Favorites</strong>
+            <span>{{.Data.Favorites}}</span>
+        </article>
+    </section>
+
+    <section class="profile-bio">
+        <h3>About</h3>
+        <p>{{.Data.About}}</p>
+    </section>
+
+    <section class="profile-links">
+        <h3>Recent Activity</h3>
+        <p>Latest post: {{.Data.LatestPost}}</p>
+    </section>
+</section>
+{{end}}

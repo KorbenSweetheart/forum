@@ -1,7 +1,7 @@
 {{ define "content" }}
-<div class="register-container">
-    <h2>Register for account</h2>
-    <form action="/register" method="POST">
+<section class="auth-panel register-container">
+    <h2 class="auth-title">Register for account</h2>
+    <form class="auth-form" action="/register" method="POST">
         <label for="email">Email:</label>
         <input type="email" name="email" id="email" required>
 
@@ -13,5 +13,5 @@
 
         <button type="submit">Register</button>
     </form>
-</div>
+</section>
 {{ end }}
