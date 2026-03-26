@@ -80,7 +80,7 @@ func NewAuthMiddleware(log *slog.Logger, provider SessionProvider) func(next htt
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 
-			_, ok := r.Context().Value(UserContextKey).(model.AuthUser)
+			_, ok := GetUser(r.Context())
 			if !ok {
 				log.Debug("auth user data is not present in the context")
 				loginURL := "/login?next=" + url.QueryEscape(r.URL.Path)
