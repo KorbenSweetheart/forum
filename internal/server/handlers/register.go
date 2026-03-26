@@ -3,7 +3,6 @@ package handlers
 import (
 	"context"
 	"errors"
-	"fmt"
 	"forum/config"
 	"forum/internal/forum"
 	"forum/internal/model"
@@ -20,7 +19,7 @@ type AccessProvider interface {
 
 func HandleRegister(log *slog.Logger, ap AccessProvider) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		const op = "handlers.register"
+		const op = "handlers.HandleRegister"
 
 		log := log.With(
 			slog.String("op", op),
@@ -33,7 +32,14 @@ func HandleRegister(log *slog.Logger, ap AccessProvider) http.Handler {
 				http.Redirect(w, r, "/", http.StatusSeeOther)
 				return
 			}
-			template.Render(log, w, "pages/register.html", http.StatusOK, nil)
+
+			data := map[string]any{
+				"Title":           "Register Page | Literary Lions",
+				"IsAuthenticated": ok,
+				"AuthPrefix":      config.AuthPrefix,
+			}
+
+			template.Render(log, w, "pages/register.html", http.StatusOK, data)
 			return
 		case http.MethodPost:
 			_, ok := middleware.GetUser(r.Context())
@@ -59,10 +65,11 @@ func HandleRegister(log *slog.Logger, ap AccessProvider) http.Handler {
 				}
 
 				data := map[string]any{
-					"Title":    fmt.Sprintf("%s Profile page | Literary Lions", user.Username),
-					"Username": user.Username,
-					"Errors":   errorsMsgs,
-					"Prefix":   config.ProtectedPrefix,
+					"Title":           "Register Page | Literary Lions",
+					"IsAuthenticated": ok,
+					"Username":        user.Username,
+					"AuthPrefix":      config.AuthPrefix,
+					"Errors":          errorsMsgs,
 				}
 
 				template.Render(log, w, "pages/register.html", http.StatusBadRequest, data)
@@ -74,7 +81,6 @@ func HandleRegister(log *slog.Logger, ap AccessProvider) http.Handler {
 
 			sess, err := ap.Login(r.Context(), email, password)
 
-			// Create cookie and add sessID to the value, expiration date as sess expiration_at
 			http.SetCookie(w, &http.Cookie{
 				Name:     config.SessionCookie,
 				Value:    sess.ID,
@@ -86,10 +92,7 @@ func HandleRegister(log *slog.Logger, ap AccessProvider) http.Handler {
 
 			log.Info("cookies set")
 
-			// TODO: insert userID, Username into context
-
 			http.Redirect(w, r, "/", http.StatusSeeOther)
-
 		default:
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 			return

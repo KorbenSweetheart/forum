@@ -38,10 +38,10 @@ func (r *Router) Handler() http.Handler {
 	fs := http.FileServer(http.Dir("./static"))
 	rootMux.Handle("/static/", http.StripPrefix("/static/", fs))
 
-	if config.Environment == "development" {
-		// Dev-only: SSE endpoint for auto-reload on server restart.
-		rootMux.HandleFunc("GET /dev/reload", handlers.HandleDevReload(r.log))
-	}
+	// if config.Environment == "development" {
+	// 	// Dev-only: SSE endpoint for auto-reload on server restart.
+	// 	rootMux.HandleFunc("GET /dev/reload", handlers.HandleDevReload(r.log))
+	// }
 
 	// Public router
 	publicMux := http.NewServeMux()
@@ -55,7 +55,7 @@ func (r *Router) Handler() http.Handler {
 	protectedHandler := authMw(protectedMux)
 
 	// Adding protected router to public with prefix /user/
-	publicMux.Handle("/user/", http.StripPrefix("/user", protectedHandler))
+	publicMux.Handle(config.AuthPrefix+"/", http.StripPrefix(config.AuthPrefix, protectedHandler))
 
 	// Wrap everything with sessionLoader
 	sessLoaderMW := middleware.NewSessionLoaderMiddleware(r.log, r.fp)
@@ -70,13 +70,12 @@ func (r *Router) Handler() http.Handler {
 }
 
 func (r *Router) addPublicRoutes(mux *http.ServeMux) {
-
-	login := handlers.NewLoginHandler(r.log, r.fp)
-
 	mux.HandleFunc("GET /cover", handlers.HandleCover)
 	mux.Handle("GET /{$}", handlers.HandleHome(r.log, r.fp))
 	mux.Handle("/register", handlers.HandleRegister(r.log, r.fp))
-	mux.HandleFunc("/login", login.LoginHandler)
+	mux.Handle("/login", handlers.HandleLogin(r.log, r.fp))
+	mux.Handle("POST /logout", handlers.HandleLogout(r.log))
+
 	mux.Handle("GET /post/{slug}", handlers.HandleGetPost(r.log, r.fp))
 }
 

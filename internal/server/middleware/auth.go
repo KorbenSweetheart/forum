@@ -35,7 +35,7 @@ func NewSessionLoaderMiddleware(log *slog.Logger, provider SessionProvider) func
 				return
 			}
 
-			// TODO: replace with Redis or in-memory cache
+			// TODO: Add Redis or in-memory cache
 			log.Debug("validating session")
 
 			userID, username, err := provider.ValidateSession(r.Context(), cookie.Value)
@@ -58,7 +58,7 @@ func NewSessionLoaderMiddleware(log *slog.Logger, provider SessionProvider) func
 				return
 			}
 
-			user := model.AuthUserData{
+			user := model.AuthUser{
 				UserID:   userID,
 				Username: username,
 				SessID:   cookie.Value,
@@ -80,9 +80,8 @@ func NewAuthMiddleware(log *slog.Logger, provider SessionProvider) func(next htt
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 
-			_, ok := r.Context().Value(UserContextKey).(model.AuthUserData)
+			_, ok := r.Context().Value(UserContextKey).(model.AuthUser)
 			if !ok {
-				// Юзера в контексте нет -> редирект
 				log.Debug("auth user data is not present in the context")
 				loginURL := "/login?next=" + url.QueryEscape(r.URL.Path)
 				log.Debug("redirecting to login page, url.QueryEscape(r.URL.Path): ", slog.String("loginURL", loginURL))
@@ -95,7 +94,7 @@ func NewAuthMiddleware(log *slog.Logger, provider SessionProvider) func(next htt
 	}
 }
 
-func GetUser(ctx context.Context) (model.AuthUserData, bool) {
-	user, ok := ctx.Value(UserContextKey).(model.AuthUserData)
+func GetUser(ctx context.Context) (model.AuthUser, bool) {
+	user, ok := ctx.Value(UserContextKey).(model.AuthUser)
 	return user, ok
 }

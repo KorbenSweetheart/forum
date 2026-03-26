@@ -4,6 +4,7 @@ import (
 	"context"
 	"forum/config"
 	"forum/internal/model"
+	"forum/internal/server/middleware"
 	"forum/internal/template"
 	"log/slog"
 	"net/http"
@@ -15,17 +16,11 @@ type AllPostsProvider interface {
 
 func HandleHome(log *slog.Logger, pp AllPostsProvider) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		const op = "handlers.home.Post"
+		const op = "handlers.HandleHome"
 
 		log := log.With(
 			slog.String("op", op),
 		)
-
-		cookie, err := r.Cookie(config.SessionCookie)
-		if err != nil || cookie.Value == "" {
-			log.Debug("couldn't get cookie", slog.Any("error", err))
-			// Error usually means http.ErrNoCookie, so we just return empty history
-		}
 
 		posts, err := pp.GetAllPosts(r.Context())
 		if err != nil {
@@ -37,6 +32,13 @@ func HandleHome(log *slog.Logger, pp AllPostsProvider) http.Handler {
 			"Title":   "Home Page | Literary Lions",
 			"Heading": "Welcome to the Literary Lions Forum",
 			"Posts":   posts,
+		}
+
+		user, ok := middleware.GetUser(r.Context())
+		if ok {
+			data["IsAuthenticated"] = ok
+			data["AuthUser"] = user
+			data["AuthPrefix"] = config.AuthPrefix
 		}
 
 		template.Render(log, w, "pages/home.html", http.StatusOK, data)

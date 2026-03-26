@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"forum/config"
 	"forum/internal/model"
 	"forum/internal/server/middleware"
 	"forum/internal/template"
@@ -14,33 +15,61 @@ type PostProvider interface {
 	CreatePost(ctx context.Context, title string, body string, userId int64) (model.Post, error)
 }
 
-func HandleGetPost(log *slog.Logger, ap PostProvider) http.Handler {
+func HandleGetPost(log *slog.Logger, pp PostProvider) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const op = "handlers.HandleGetPost"
+
+		log := log.With(
+			slog.String("op", op),
+		)
+
+		data := make(map[string]any)
+
+		user, ok := middleware.GetUser(r.Context())
+		if ok {
+			data["IsAuthenticated"] = ok
+			data["AuthUser"] = user
+		}
+
 		slug := r.PathValue("slug")
-		post, err := ap.GetPostBySlug(r.Context(), slug)
+		post, err := pp.GetPostBySlug(r.Context(), slug)
 		if err != nil {
 			log.Error("failed to get post by slug", "slug", slug, "error", err)
-			template.Render(log, w, "pages/404.html", http.StatusNotFound, map[string]any{
-				"Message": "We don't seem to have the post you're looking for.",
-			})
+			data["Message"] = "We don't seem to have the post you're looking for."
+			template.Render(log, w, "pages/404.html", http.StatusNotFound, data)
 			return
 		}
 
-		template.Render(log, w, "pages/post.html", http.StatusOK, post)
+		data["Post"] = post
+
+		template.Render(log, w, "pages/post.html", http.StatusOK, data)
 	})
 }
 
-func HandleCreatePost(log *slog.Logger, ap PostProvider) http.Handler {
+// TODO: Hide post creation both methods under protected handler. By adding "Prefix":   config.AuthPrefix,
+func HandleCreatePost(log *slog.Logger, pp PostProvider) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const op = "handlers.HandleCreatePost"
+
+		log := log.With(
+			slog.String("op", op),
+		)
+
+		user, ok := middleware.GetUser(r.Context())
+		data := map[string]any{
+			"IsAuthenticated": ok,
+			"AuthUser":        user,
+			"AuthPrefix":      config.AuthPrefix,
+		}
+
 		switch r.Method {
 		case http.MethodGet:
-			template.Render(log, w, "pages/post-create.html", http.StatusOK, nil)
+			template.Render(log, w, "pages/post-create.html", http.StatusOK, data)
 			return
 		case http.MethodPost:
 			title, body := r.FormValue("title"), r.FormValue("body")
-			mau := r.Context().Value(middleware.UserContextKey).(model.AuthUserData)
 
-			post, err := ap.CreatePost(r.Context(), title, body, mau.UserID)
+			post, err := pp.CreatePost(r.Context(), title, body, user.UserID)
 			if err != nil {
 				log.Error("failed to create post", "error", err)
 				http.Error(w, "Failed to create post", http.StatusInternalServerError) // TODO: Better error handling and user feedback
