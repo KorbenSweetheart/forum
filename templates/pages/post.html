@@ -3,10 +3,7 @@
     <h1 class="post-title">{{.Title}}</h1>
     <p class="post-tag">Biographies</p>
     <p class="post-body">{{.Body}}</p>
-    <div class="post-meta">
-        <span class="post-pill">🧑🏼 {{.User.Username}}</span>
-        <span class="post-pill">👍 {{.ReactionSummary.Likes}} 👎 {{.ReactionSummary.Dislikes}} 👁️ {{.ReactionSummary.Views}} 💬 {{len .Comments}}</span>
-    </div>
+    {{template "post-meta" .}}
 </article>
 
 <section class="comments">
@@ -14,10 +11,7 @@
     {{range .Comments}}
     <article class="comment">
         <p class="comment-body">{{.Body}}</p>
-        <div class="comment-meta">
-            <span class="post-pill">🧑🏼 {{.User.Username}}</span>
-            <span class="post-pill">👍 {{.ReactionSummary.Likes}} 👎 {{.ReactionSummary.Dislikes}} 👁️ {{.ReactionSummary.Views}}</span>
-        </div>
+        {{template "comment-meta" .}}
     </article>
     {{else}}
     <p class="empty-state">No comments yet.</p>

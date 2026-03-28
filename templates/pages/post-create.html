@@ -6,6 +6,15 @@
     <label for="body">Body</label>
     <textarea id="body" name="body" required></textarea>
 
+    <label for="category">Category:</label>
+        <select name="category" id="category">
+            <option value="general">General</option>
+            <option value="fantasy">Fantasy</option>
+            <option value="history">History</option>
+            <option value="sci-fi">Sci-Fi</option>
+            <option value="biographies">Biographies</option>
+        </select>
+
     <button type="submit">Create Post</button>
 </form>
 {{ end }}

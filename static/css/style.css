@@ -219,6 +219,11 @@ body:not(.cover-page)::after {
     box-shadow: 6px 6px 0 var(--black);
 }
 
+ .search-form {
+    display: flex;
+}
+
+
 .forum-container {
     position: relative;
     z-index: 1;

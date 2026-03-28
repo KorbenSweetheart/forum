@@ -1,15 +1,12 @@
 {{define "content"}}
-    {{range .Posts}}
-        <a href="/post/{{.Slug}}" class="post-card-link">
-            <article class="post home-post">
-                <h1 class="post-title">{{.Title}}</h1>
-                <p class="post-tag">Biographies</p>
-                <p class="post-body">{{.Body}}</p>
-                <div class="post-meta">
-                    <span class="post-pill">🧑🏼 Pumbaa</span>
-                    <span class="post-pill">👍 1 👎 0 👁️ 0 💬 1</span>
-                </div>
-            </article>
-        </a>
-    {{end}}
+{{range .Posts}}
+<article class="post home-post">
+    <a href="/post/{{.Slug}}" class="post-card-link">
+        <h1 class="post-title">{{.Title}}</h1>
+    </a>
+    <p class="post-tag">Biographies</p>
+    <p class="post-body">{{.Body}}</p>
+    {{template "post-meta" .}}
+</article>
+{{end}}
 {{end}}

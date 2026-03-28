@@ -15,6 +15,8 @@ var getTemplate = getTemplateFunc()
 func parseTemplate(tmplName string) (*template.Template, error) {
 	return template.ParseFiles(
 		"./templates/layout.html",
+		"./templates/icons.html",
+		"./templates/partials.html",
 		"./templates/"+tmplName,
 	)
 }
