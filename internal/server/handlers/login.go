@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"forum/config"
 	"forum/internal/lib/logger/sl"
 	"forum/internal/model"
@@ -9,6 +10,8 @@ import (
 	"forum/internal/template"
 	"log/slog"
 	"net/http"
+	"net/url"
+	"strings"
 )
 
 type LoginProvider interface {
@@ -22,10 +25,7 @@ type LoginProvider interface {
 func HandleLogin(log *slog.Logger, lp LoginProvider) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		const op = "handlers.HandleLogin"
-
-		log := log.With(
-			slog.String("op", op),
-		)
+		log := log.With(slog.String("op", op))
 
 		switch r.Method {
 		case http.MethodGet:
@@ -36,9 +36,15 @@ func HandleLogin(log *slog.Logger, lp LoginProvider) http.Handler {
 				return
 			}
 
+			nextURL := r.URL.Query().Get("next")
+
+			data := map[string]any{
+				"NextURL": nextURL,
+			}
+
 			template.RenderPage(log, w, r, "pages/login.html", http.StatusOK, template.PageMeta{
 				Title: "Login Page | Literary Lions",
-			}, nil)
+			}, data)
 			return
 		case http.MethodPost:
 			_, ok := middleware.GetUser(r.Context())
@@ -50,8 +56,20 @@ func HandleLogin(log *slog.Logger, lp LoginProvider) http.Handler {
 			email, pw := r.FormValue("email"), r.FormValue("password")
 			sess, err := lp.Login(r.Context(), email, pw)
 			if err != nil {
-				log.Warn("login failed", slog.String("email", email), slog.String("password", pw), sl.Err(err))
-				http.Error(w, "Invalid credentials", http.StatusUnauthorized)
+				if errors.Is(err, model.ErrInvalidCreds) {
+					data := map[string]any{
+						"SubmittedEmail": email,
+						"LoginError":     "Please enter a valid credentials.",
+					}
+
+					log.Debug("login failed: invalid credentials", slog.String("email", email), slog.String("password", pw), sl.Err(err))
+
+					template.RenderPage(log, w, r, "pages/login.html", http.StatusUnauthorized, template.PageMeta{
+						Title: "Login Page | Literary Lions",
+					}, data)
+					return
+				}
+				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 				return
 			}
 
@@ -64,10 +82,21 @@ func HandleLogin(log *slog.Logger, lp LoginProvider) http.Handler {
 				SameSite: http.SameSiteStrictMode,
 			})
 
-			log.Info("cookies set")
+			log.Info("cookies set successfully")
 
-			http.Redirect(w, r, "/", http.StatusSeeOther)
+			log.Debug("retriving next url")
 
+			nextURL := r.FormValue("next")
+			parsedURL, err := url.Parse(nextURL)
+			if err != nil || parsedURL.Host != "" || parsedURL.Scheme != "" || !strings.HasPrefix(parsedURL.Path, "/") {
+				nextURL = "/" // Safe fallback
+			} else {
+				nextURL = parsedURL.String()
+			}
+
+			log.Debug("redirecting to next page: ", slog.String("nextURL", nextURL))
+
+			http.Redirect(w, r, nextURL, http.StatusSeeOther)
 		default:
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		}

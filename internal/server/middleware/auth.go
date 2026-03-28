@@ -5,7 +5,6 @@ import (
 	"errors"
 	"forum/internal/lib/logger/sl"
 	"forum/internal/model"
-	"forum/internal/storage"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -20,9 +19,7 @@ type contextKey string
 const UserContextKey contextKey = "AuthUserData"
 
 func NewSessionLoaderMiddleware(log *slog.Logger, provider SessionProvider) func(next http.Handler) http.Handler {
-	log.With(
-		slog.String("component", "middleware/SessionLoader"),
-	)
+	log.With(slog.String("component", "middleware/SessionLoader"))
 
 	log.Info("session loader middleware enabled")
 
@@ -40,7 +37,7 @@ func NewSessionLoaderMiddleware(log *slog.Logger, provider SessionProvider) func
 
 			userID, username, err := provider.ValidateSession(r.Context(), cookie.Value)
 			if err != nil {
-				if errors.Is(err, storage.ErrInvalidSession) {
+				if errors.Is(err, model.ErrInvalidSession) {
 					log.Debug("invalid or expired session, deleting cookie")
 					http.SetCookie(w, &http.Cookie{
 						Name:     "session_id",
@@ -71,9 +68,7 @@ func NewSessionLoaderMiddleware(log *slog.Logger, provider SessionProvider) func
 }
 
 func NewAuthMiddleware(log *slog.Logger, provider SessionProvider) func(next http.Handler) http.Handler {
-	log.With(
-		slog.String("component", "middleware/auth"),
-	)
+	log.With(slog.String("component", "middleware/auth"))
 
 	log.Info("auth middleware enabled")
 
@@ -82,9 +77,9 @@ func NewAuthMiddleware(log *slog.Logger, provider SessionProvider) func(next htt
 
 			_, ok := GetUser(r.Context())
 			if !ok {
-				log.Debug("auth user data is not present in the context")
-				loginURL := "/login?next=" + url.QueryEscape(r.URL.Path)
-				log.Debug("redirecting to login page, url.QueryEscape(r.URL.Path): ", slog.String("loginURL", loginURL))
+				loginURL := "/login?next=" + url.QueryEscape(r.RequestURI)
+
+				log.Debug("redirecting to login page: ", slog.String("loginURL", loginURL))
 				http.Redirect(w, r, loginURL, http.StatusSeeOther)
 				return
 			}

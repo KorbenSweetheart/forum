@@ -1,6 +1,21 @@
 package model
 
-import "time"
+import (
+	"errors"
+	"time"
+)
+
+var (
+	ErrInvalidCreds          = errors.New("invalid credentials")
+	ErrInvalidEmailFormat    = errors.New("invalid email format")
+	ErrInvalidUsernameFormat = errors.New("invalid username format")
+	ErrInvalidPassFormat     = errors.New("invalid password format")
+	ErrUsernameIsTaken       = errors.New("username is taken")
+	ErrEmailIsTaken          = errors.New("email is taken")
+	ErrUserNotFound          = errors.New("user not found")
+	ErrSessionNotFound       = errors.New("session not found")
+	ErrInvalidSession        = errors.New("invalid or expired session")
+)
 
 type User struct {
 	ID           int64 // AUTOINCREMENT

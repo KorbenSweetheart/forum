@@ -63,7 +63,7 @@ func (r *Router) addPublicRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /{$}", handlers.HandleHome(r.log, r.f))
 	mux.Handle("/register", handlers.HandleRegister(r.log, r.f))
 	mux.Handle("/login", handlers.HandleLogin(r.log, r.f))
-	mux.Handle("POST /logout", handlers.HandleLogout(r.log))
+	mux.Handle("POST /logout", handlers.HandleLogout(r.log, r.f))
 
 	mux.Handle("GET /post/{slug}", handlers.HandleGetPost(r.log, r.f))
 }

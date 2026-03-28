@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"forum/config"
-	"forum/internal/forum"
 	"forum/internal/model"
 	"forum/internal/server/middleware"
 	"forum/internal/template"
@@ -13,7 +12,7 @@ import (
 )
 
 type AccessProvider interface {
-	Register(ctx context.Context, email, name, pw string) (model.User, error)
+	Register(ctx context.Context, username, email, pw string) (model.User, error)
 	Login(ctx context.Context, email, pw string) (model.Session, error)
 }
 
@@ -50,19 +49,32 @@ func HandleRegister(log *slog.Logger, ap AccessProvider) http.Handler {
 
 			log.Info("starting registration")
 			// Registration
-			user, err := ap.Register(r.Context(), email, username, password)
+			_, err := ap.Register(r.Context(), username, email, password)
 			if err != nil {
 
-				// TODO: need to create helper to collect all possible errors
-				// occured during input validation and return them at once.
-				errorsMsgs := make([]string, 0)
-				if errors.Is(err, forum.ErrUserAlreadyExists) {
-					errorsMsgs = append(errorsMsgs, "Username already taken")
+				errMessages := make(map[string]string)
+
+				if errors.Is(err, model.ErrInvalidEmailFormat) {
+					errMessages["Email"] = "Please enter a valid email address."
+				}
+				if errors.Is(err, model.ErrInvalidUsernameFormat) {
+					errMessages["Username"] = "Please enter a valid username. 3-32 characters (a-zA-Z, 0-9, _, -)"
+				}
+				if errors.Is(err, model.ErrInvalidPassFormat) {
+					errMessages["Password"] = "Your password must be at least 9 characters long."
+				}
+				if errors.Is(err, model.ErrUsernameIsTaken) {
+					errMessages["Username"] = "That username is taken. Please choose another one."
+				}
+				if errors.Is(err, model.ErrEmailIsTaken) {
+					errMessages["Email"] = "An account with this email already exists."
 				}
 
+				// TODO: add to map created above, not new one.
 				data := map[string]any{
-					"Username": user.Username,
-					"Errors":   errorsMsgs,
+					"SubmittedEmail":    email,
+					"SubmittedUsername": username,
+					"Errors":            errMessages,
 				}
 
 				template.RenderPage(log, w, r, "pages/register.html", http.StatusBadRequest, template.PageMeta{

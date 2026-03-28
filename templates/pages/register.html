@@ -2,18 +2,21 @@
 <section class="auth-panel register-container">
     <h2 class="auth-title">Register for account</h2>
     <form class="auth-form" action="/register" method="POST">
-        <label for="email">Email:</label>
-        <input type="email" name="email" id="email" required>
-
         <label for="username">Username:</label>
-        <input type="text" name="username" id="username" required>
-
+        <input type="text" name="username" id="username" value="{{ .SubmittedUsername }}" required>
+        {{ with .Errors.Username }}
+            <span class="error" style="color: red;">{{ . }}</span>
+        {{ end }}
         <label for="email">Email:</label>
-        <input type="email" name="email" id="email" required>
-
+        <input type="email" name="email" id="email" value="{{ .SubmittedEmail }}" required>
+        {{ with .Errors.Email }}
+            <span class="error" style="color: red;">{{ . }}</span>
+        {{ end }}
         <label for="password">Password:</label>
         <input type="password" name="password" id="password" required>
-
+        {{ with .Errors.Password }}
+            <span class="error" style="color: red;">{{ . }}</span>
+        {{ end }}
         <button type="submit">Register</button>
     </form>
 </section>

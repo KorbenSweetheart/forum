@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"forum/internal/model"
-	"forum/internal/storage"
 )
 
 // CreateSession adds a single session record to database.
@@ -35,7 +34,7 @@ func (s *Storage) DeleteSession(ctx context.Context, uuid string) error {
 	}
 
 	if rowsAffected == 0 {
-		return storage.ErrSessionNotFound
+		return model.ErrSessionNotFound
 	}
 
 	return nil
@@ -55,7 +54,7 @@ func (s *Storage) SessionByID(ctx context.Context, sessID string) (model.Session
 	err := s.db.QueryRowContext(ctx, query, sessID).Scan(&sess.ID, &sess.UserID, &sess.ExpiresAt, &sess.CreatedAt, &sess.Username)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return model.Session{}, storage.ErrSessionNotFound
+			return model.Session{}, model.ErrSessionNotFound
 		}
 		return model.Session{}, fmt.Errorf("failed to fetch user session: %w", err)
 	}

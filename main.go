@@ -58,7 +58,7 @@ func main() {
 
 	log.Info("database migrations applied successfully")
 
-	forum := forum.New(db, log)
+	forum := forum.New(log, db)
 
 	log.Info("forum service created successfully")
 
