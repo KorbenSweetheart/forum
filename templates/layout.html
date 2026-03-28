@@ -29,8 +29,18 @@
                         placeholder="Search posts..." 
                         class="search-input"
                         >
-        <button type="submit" class="search-btn">{{template "search"}}</button>
-    </form>
+
+                        <select name="type" class="search-select">
+                        <option value="all">All</option>
+                        <option value="author">Search by author</option>
+                        <option value="biographies">Biographies</option>
+                        <option value="fantasy">Fantasy</option>
+                        <option value="history">History</option>
+                        <option value="scifi">Sci-Fi</option>
+                        <option value="general">General Talk</option>
+                        </select>
+                        <button type="submit" class="search-btn">{{template "search"}}</button>
+                </form>
                 
                 {{if .IsAuthenticated}}
                     <span>{{.AuthUser.Username}}</span>
