@@ -36,13 +36,9 @@ func HandleLogin(log *slog.Logger, lp LoginProvider) http.Handler {
 				return
 			}
 
-			data := map[string]any{
-				"Title":           "Login Page | Literary Lions",
-				"IsAuthenticated": ok,
-				"AuthPrefix":      config.AuthPrefix,
-			}
-
-			template.Render(log, w, "pages/login.html", http.StatusOK, data)
+			template.RenderPage(log, w, r, "pages/login.html", http.StatusOK, template.PageMeta{
+				Title: "Login Page | Literary Lions",
+			}, nil)
 			return
 		case http.MethodPost:
 			_, ok := middleware.GetUser(r.Context())

@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"forum/config"
 	"forum/internal/forum"
 	"forum/internal/server/middleware"
 	"forum/internal/template"
@@ -19,24 +18,22 @@ func HandleGetPost(log *slog.Logger, f *forum.Forum) http.Handler {
 
 		data := make(map[string]any)
 
-		user, ok := middleware.GetUser(r.Context())
-		if ok {
-			data["IsAuthenticated"] = ok
-			data["AuthUser"] = user
-		}
-
 		slug := r.PathValue("slug")
 		post, err := f.RetrievePost(r.Context(), nil, &slug)
 		if err != nil {
 			log.Error("failed to get post by slug", "slug", slug, "error", err)
 			data["Message"] = "We don't seem to have the post you're looking for."
-			template.Render(log, w, "pages/404.html", http.StatusNotFound, data)
+			template.RenderPage(log, w, r, "pages/404.html", http.StatusNotFound, template.PageMeta{
+				Title: "Not Found | Literary Lions",
+			}, data)
 			return
 		}
 
 		data["Post"] = post
 
-		template.Render(log, w, "pages/post.html", http.StatusOK, data)
+		template.RenderPage(log, w, r, "pages/post.html", http.StatusOK, template.PageMeta{
+			Title: post.Title + " | Literary Lions",
+		}, data)
 	})
 }
 
@@ -48,16 +45,14 @@ func HandleCreatePost(log *slog.Logger, f *forum.Forum) http.Handler {
 			slog.String("op", op),
 		)
 
-		user, ok := middleware.GetUser(r.Context())
-		data := map[string]any{
-			"IsAuthenticated": ok,
-			"AuthUser":        user,
-			"AuthPrefix":      config.AuthPrefix,
-		}
+		user, _ := middleware.GetUser(r.Context())
+		data := map[string]any{}
 
 		switch r.Method {
 		case http.MethodGet:
-			template.Render(log, w, "pages/post-create.html", http.StatusOK, data)
+			template.RenderPage(log, w, r, "pages/post-create.html", http.StatusOK, template.PageMeta{
+				Title: "Create Post | Literary Lions",
+			}, data)
 			return
 		case http.MethodPost:
 			title, body := r.FormValue("title"), r.FormValue("body")

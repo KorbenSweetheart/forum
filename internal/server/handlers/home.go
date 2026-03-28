@@ -1,10 +1,8 @@
 package handlers
 
 import (
-	"forum/config"
 	"forum/internal/forum"
 	"forum/internal/model"
-	"forum/internal/server/middleware"
 	"forum/internal/template"
 	"log/slog"
 	"net/http"
@@ -26,18 +24,12 @@ func HandleHome(log *slog.Logger, f *forum.Forum) http.Handler {
 		}
 
 		data := map[string]any{
-			"Title":   "Home Page | Literary Lions",
-			"Heading": "Welcome to the Literary Lions Forum",
-			"Posts":   posts,
+			"Posts": posts,
 		}
 
-		user, ok := middleware.GetUser(r.Context())
-		if ok {
-			data["IsAuthenticated"] = ok
-			data["AuthUser"] = user
-			data["AuthPrefix"] = config.AuthPrefix
-		}
-
-		template.Render(log, w, "pages/home.html", http.StatusOK, data)
+		template.RenderPage(log, w, r, "pages/home.html", http.StatusOK, template.PageMeta{
+			Title:   "Home Page | Literary Lions",
+			Heading: "Welcome to the Literary Lions Forum",
+		}, data)
 	})
 }

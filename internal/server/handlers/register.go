@@ -33,13 +33,9 @@ func HandleRegister(log *slog.Logger, ap AccessProvider) http.Handler {
 				return
 			}
 
-			data := map[string]any{
-				"Title":           "Register Page | Literary Lions",
-				"IsAuthenticated": ok,
-				"AuthPrefix":      config.AuthPrefix,
-			}
-
-			template.Render(log, w, "pages/register.html", http.StatusOK, data)
+			template.RenderPage(log, w, r, "pages/register.html", http.StatusOK, template.PageMeta{
+				Title: "Register Page | Literary Lions",
+			}, nil)
 			return
 		case http.MethodPost:
 			_, ok := middleware.GetUser(r.Context())
@@ -65,14 +61,13 @@ func HandleRegister(log *slog.Logger, ap AccessProvider) http.Handler {
 				}
 
 				data := map[string]any{
-					"Title":           "Register Page | Literary Lions",
-					"IsAuthenticated": ok,
-					"Username":        user.Username,
-					"AuthPrefix":      config.AuthPrefix,
-					"Errors":          errorsMsgs,
+					"Username": user.Username,
+					"Errors":   errorsMsgs,
 				}
 
-				template.Render(log, w, "pages/register.html", http.StatusBadRequest, data)
+				template.RenderPage(log, w, r, "pages/register.html", http.StatusBadRequest, template.PageMeta{
+					Title: "Register Page | Literary Lions",
+				}, data)
 				return
 			}
 
