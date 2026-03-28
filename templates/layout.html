@@ -47,30 +47,7 @@
     </header>
 
     <div class="forum-container">
-        <nav class="forum-side-nav" aria-label="Forum filters">
-            <aside class="forum-sidebar">
-                {{if .IsAuthenticated}}
-                <ul>
-                    <li><a href="{{.AuthPrefix}}/new-post">Create post</a></li>
-                </ul>
-                {{end}}
-                <h3>Filters:</h3>
-                <ul>
-                    <li><a href="/?filter=all">All posts</a></li>
-                    <li><a href="/?filter=myposts">My posts</a></li>
-                    <li><a href="/?filter=liked">Liked posts</a></li>
-                </ul>
-
-                <h3>Categories:</h3>
-                <ul>
-                    <li><a href="/?filter=biographies">Biographies</a></li>
-                    <li><a href="/?filter=fantasy">Fantasy</a></li>
-                    <li><a href="/?filter=history">History</a></li>
-                    <li><a href="/?filter=scifi">Sci-Fi</a></li>
-                    <li><a href="/?filter=general">General Talk</a></li>
-                </ul>
-            </aside>
-        </nav>
+        {{template "sidebar" .}}
         <main class="forum-main">
             {{template "content" .}}
         </main>

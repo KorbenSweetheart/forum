@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"forum/internal/model"
 	"forum/internal/storage"
+	"forum/internal/storage/sqlite"
 	"log/slog"
 	"net/mail"
 	"regexp"
@@ -27,23 +28,12 @@ var (
 
 var usernameRegex = regexp.MustCompile(`^[a-zA-Z0-9_-]{3,32}$`)
 
-type DataProvider interface {
-	CreateUser(ctx context.Context, u *model.User) error
-	CreateSession(ctx context.Context, sess model.Session) error
-	DeleteSession(ctx context.Context, uuid string) error
-	UserByEmail(ctx context.Context, email string) (model.User, error)
-	SessionByID(ctx context.Context, sessID string) (model.Session, error)
-	GetPostBySlug(ctx context.Context, slug string) (model.Post, error)
-	CreatePost(ctx context.Context, post model.Post) (model.Post, error)
-	GetAllPosts(ctx context.Context) ([]model.Post, error)
-}
-
 type Forum struct {
-	storage DataProvider
+	storage *sqlite.Storage
 	log     *slog.Logger
 }
 
-func New(s DataProvider, log *slog.Logger) *Forum {
+func New(s *sqlite.Storage, log *slog.Logger) *Forum {
 	return &Forum{
 		storage: s,
 		log:     log,
@@ -197,14 +187,6 @@ func validateUsernameRegex(username string) bool {
 	return usernameRegex.MatchString(username)
 }
 
-func (f *Forum) GetPostBySlug(ctx context.Context, slug string) (model.Post, error) {
-	post, err := f.storage.GetPostBySlug(ctx, slug)
-	if err != nil {
-		return model.Post{}, fmt.Errorf("failed to get post by slug: %w", err)
-	}
-	return post, nil
-}
-
 var nonAlphanumericRegex = regexp.MustCompile(`[^a-z0-9-]+`)
 
 func generateSlug(title string) string {
@@ -238,8 +220,37 @@ func (f *Forum) CreatePost(ctx context.Context, title string, body string, userI
 	return sp, nil
 }
 
-func (f *Forum) GetAllPosts(ctx context.Context) ([]model.Post, error) {
-	posts, err := f.storage.GetAllPosts(ctx)
+func (f *Forum) RetrievePost(ctx context.Context, id *int64, slug *string) (model.Post, error) {
+	post, err := f.storage.Retrieve(ctx, id, slug)
+	if err != nil {
+		return model.Post{}, fmt.Errorf("failed to get post: %w", err)
+	}
+	return post, nil
+}
+
+func (f *Forum) DeletePost(ctx context.Context, id int64) error {
+	err := f.storage.DeletePost(ctx, id)
+	if err != nil {
+		return fmt.Errorf("failed to delete post: %w", err)
+	}
+	return nil
+}
+
+func (f *Forum) UpdatePost(ctx context.Context, id int64, title string, body string) (model.Post, error) {
+	post := model.Post{
+		ID:    &id,
+		Title: title,
+		Body:  body,
+	}
+	up, err := f.storage.UpdatePost(ctx, post)
+	if err != nil {
+		return model.Post{}, fmt.Errorf("failed to update post: %w", err)
+	}
+	return up, nil
+}
+
+func (f *Forum) ListPosts(ctx context.Context, filter *model.PostFilter) ([]model.Post, error) {
+	posts, err := f.storage.ListPosts(ctx, filter)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get all posts: %w", err)
 	}

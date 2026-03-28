@@ -1,8 +1,8 @@
 package handlers
 
 import (
-	"context"
 	"forum/config"
+	"forum/internal/forum"
 	"forum/internal/model"
 	"forum/internal/server/middleware"
 	"forum/internal/template"
@@ -10,11 +10,7 @@ import (
 	"net/http"
 )
 
-type AllPostsProvider interface {
-	GetAllPosts(ctx context.Context) ([]model.Post, error)
-}
-
-func HandleHome(log *slog.Logger, pp AllPostsProvider) http.Handler {
+func HandleHome(log *slog.Logger, f *forum.Forum) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		const op = "handlers.HandleHome"
 
@@ -22,7 +18,8 @@ func HandleHome(log *slog.Logger, pp AllPostsProvider) http.Handler {
 			slog.String("op", op),
 		)
 
-		posts, err := pp.GetAllPosts(r.Context())
+		log.Debug("ListingPosts")
+		posts, err := f.ListPosts(r.Context(), nil)
 		if err != nil {
 			log.Debug("failed to get all posts", slog.Any("error", err))
 			posts = []model.Post{}

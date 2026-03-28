@@ -26,9 +26,67 @@ type AuthUser struct {
 }
 
 type ReactionSummary struct {
-	Likes    int
-	Dislikes int
-	Views    int
+	Likes         int
+	Dislikes      int
+	Views         int
+	CommentsCount int
+}
+
+// A structure to use for basic post filtering.
+type PostFilter struct {
+	// Filter posts by a specific post ID
+	ID *int64
+
+	// Filter posts by slug
+	Slug *string
+
+	// Filter posts by a specific user ID
+	UserID *int64
+
+	// Filter posts that are associated with a specific category ID
+	CategoryID *int64
+
+	// String query to search for in the post title or body
+	Query *string
+
+	// Fetch all related data for the post: categories, comments, reactions, and user information.
+	// If any of the other Include* fields are explicitly set to false, they will be excluded even if IncludeRelated is true.
+	IncludeRelated *bool
+
+	// Fetch related categories
+	IncludeCategories *bool
+
+	// Fetch related comments
+	IncludeComments *bool
+
+	// Fetch related reactions
+	IncludeReactions *bool
+
+	// Fetch related author information
+	IncludeAuthor *bool
+
+	// Calculate reaction summary
+	IncludeReactionSummary *bool
+}
+
+func (pf *PostFilter) ShouldIncludeCategories() bool {
+	return pf.IncludeCategories != nil && *pf.IncludeCategories || (pf.IncludeRelated != nil && *pf.IncludeRelated && (pf.IncludeCategories == nil || *pf.IncludeCategories))
+}
+
+func (pf *PostFilter) ShouldIncludeComments() bool {
+	return pf.IncludeComments != nil && *pf.IncludeComments || (pf.IncludeRelated != nil && *pf.IncludeRelated && (pf.IncludeComments == nil || *pf.IncludeComments))
+}
+
+func (pf *PostFilter) ShouldIncludeReactions() bool {
+	return pf.IncludeReactions != nil && *pf.IncludeReactions || (pf.IncludeRelated != nil && *pf.IncludeRelated && (pf.IncludeReactions == nil || *pf.IncludeReactions))
+}
+
+func (pf *PostFilter) ShouldIncludeAuthor() bool {
+	return pf.IncludeAuthor != nil && *pf.IncludeAuthor || (pf.IncludeRelated != nil && *pf.IncludeRelated && (pf.IncludeAuthor == nil || *pf.IncludeAuthor))
+}
+
+func (pf *PostFilter) ShouldIncludeReactionSummary() bool {
+	return pf.IncludeReactionSummary != nil && *pf.IncludeReactionSummary || (pf.IncludeRelated != nil && *pf.IncludeRelated && (pf.IncludeReactionSummary == nil || *pf.IncludeReactionSummary))
 }
 
 type Post struct {
@@ -39,10 +97,10 @@ type Post struct {
 	Slug       string
 	Body       string
 	CreatedAt  time.Time
-	Categories []Category
+	Categories *[]Category
 	Comments   *[]Comment
 	Reactions  *[]Reaction
-	*User
+	Author     *User
 	*ReactionSummary
 }
 
@@ -50,6 +108,17 @@ type Category struct {
 	ID   int64
 	Name string
 	Slug string
+}
+
+type CommentFilter struct {
+	// Comments for a specific post ID
+	PostID *int64
+
+	// Comments about specific posts
+	PostIDs *[]int64
+
+	// Comments by a specific user ID
+	UserID *int64
 }
 
 type Comment struct {
@@ -61,7 +130,7 @@ type Comment struct {
 	CreatedAt       time.Time
 	Comments        *[]Comment
 	Reactions       *[]Reaction
-	*User
+	Author          *User
 	*ReactionSummary
 }
 
@@ -78,3 +147,12 @@ type LoginRequest struct {
 	Email    string
 	Password string
 }
+
+var (
+	UsersColumns      = []string{"id", "email", "username", "created_at"}
+	SessionsColumns   = []string{"id", "user_id", "expires_at", "created_at"}
+	PostsColumns      = []string{"id", "author_id", "title", "slug", "body", "created_at"}
+	CategoriesColumns = []string{"id", "name", "slug"}
+	CommentsColumns   = []string{"id", "post_id", "author_id", "parent_comment_id", "body", "created_at"}
+	ReactionsColumns  = []string{"id", "author_id", "post_id", "comment_id", "type", "created_at"}
+)

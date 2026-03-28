@@ -3,11 +3,11 @@
     <span class="post-pill">🧑🏼 Pumbaa</span>
 
     <span class="post-pill">
-        <form method="POST" action="/posts/{{.ID}}/like" style="display:inline;">
+        <form method="POST" action="/posts/{{.Slug}}/like" style="display:inline;">
             <button type="submit" class="like">{{template "thumbs-up"}} 2</button>
         </form>
 
-        <form method="POST" action="/posts/{{.ID}}/dislike" style="display:inline;">
+        <form method="POST" action="/posts/{{.Slug}}/dislike" style="display:inline;">
             <button type="submit" class="dislike">{{template "thumbs-down"}} 0</button>
         </form>
 
@@ -20,19 +20,48 @@
 
 {{define "comment-meta"}}
 <div class="post-meta">
-    <span class="post-pill">🧑🏼 {{.User.Username}}</span>
+    <span class="post-pill">🧑🏼 {{.Author.Username}}</span>
 
     <span class="post-pill">
-        <form method="POST" action="/posts/{{.ID}}/like" style="display:inline;">
+        <form method="POST" action="/comments/{{.ID}}/like" style="display:inline;">
             <button type="submit" class="like">{{template "thumbs-up"}} {{.ReactionSummary.Likes}}</button>
         </form>
 
-        <form method="POST" action="/posts/{{.ID}}/dislike" style="display:inline;">
+        <form method="POST" action="/comments/{{.ID}}/dislike" style="display:inline;">
             <button type="submit" class="dislike">{{template "thumbs-down"}} {{.ReactionSummary.Dislikes}}</button>
         </form>
 
         <button type="submit" class="view">{{template "eye"}} {{.ReactionSummary.Views}}</button>
-        <button type="submit" class="comicon">{{template "message-square"}} {{if .Comments}}{{len .Comments}}{{else}}0{{end}}</button>
+        <button type="submit" class="comicon">{{template "message-square"}} {{if .Comments}}{{len
+            .Comments}}{{else}}0{{end}}</button>
     </span>
 </div>
 {{end}}
+
+
+{{ define "sidebar" }}
+<nav class="forum-side-nav" aria-label="Forum filters">
+    <aside class="forum-sidebar">
+        {{if .IsAuthenticated}}
+        <ul>
+            <li><a href="{{.AuthPrefix}}/new-post">Create post</a></li>
+        </ul>
+        {{end}}
+        <h3>Filters:</h3>
+        <ul>
+            <li><a href="/?filter=all">All posts</a></li>
+            <li><a href="/?filter=myposts">My posts</a></li>
+            <li><a href="/?filter=liked">Liked posts</a></li>
+        </ul>
+
+        <h3>Categories:</h3>
+        <ul>
+            <li><a href="/?filter=biographies">Biographies</a></li>
+            <li><a href="/?filter=fantasy">Fantasy</a></li>
+            <li><a href="/?filter=history">History</a></li>
+            <li><a href="/?filter=scifi">Sci-Fi</a></li>
+            <li><a href="/?filter=general">General Talk</a></li>
+        </ul>
+    </aside>
+</nav>
+{{ end }}
