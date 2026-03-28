@@ -1,118 +1,101 @@
 package handlers
 
 import (
-	"bytes"
 	"context"
 	"errors"
-	"fmt"
+	"forum/config"
 	"forum/internal/forum"
-	"forum/internal/lib/logger/sl"
 	"forum/internal/model"
-	"html/template"
+	"forum/internal/server/middleware"
+	"forum/internal/template"
 	"log/slog"
 	"net/http"
 )
-
-const SessionCookie = "session_id" // TODO: move somewhere else
 
 type AccessProvider interface {
 	Register(ctx context.Context, email, name, pw string) (model.User, error)
 	Login(ctx context.Context, email, pw string) (model.Session, error)
 }
 
-type RegisterHandler struct {
-	log *slog.Logger
-	ap  AccessProvider
-}
+func HandleRegister(log *slog.Logger, ap AccessProvider) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const op = "handlers.HandleRegister"
 
-func NewRegisterHandler(log *slog.Logger, ap AccessProvider) *RegisterHandler {
-	return &RegisterHandler{
-		log: log,
-		ap:  ap,
-	}
-}
+		log := log.With(
+			slog.String("op", op),
+		)
 
-func (h *RegisterHandler) GetHandler(w http.ResponseWriter, r *http.Request) {
-	tmpl, err := template.ParseFiles(
-		"./templates/layout.html",
-		"./templates/pages/register.html",
-	)
-	if err != nil {
-		http.Error(w, "Error loading template: "+err.Error(), http.StatusInternalServerError)
-		return
-	}
+		switch r.Method {
+		case http.MethodGet:
+			_, ok := middleware.GetUser(r.Context())
+			if ok {
+				http.Redirect(w, r, "/", http.StatusSeeOther)
+				return
+			}
 
-	tmpl.ExecuteTemplate(w, "layout", struct{ Title string }{Title: "Literary Lions"})
-}
+			data := map[string]any{
+				"Title":           "Register Page | Literary Lions",
+				"IsAuthenticated": ok,
+				"AuthPrefix":      config.AuthPrefix,
+			}
 
-func (h *RegisterHandler) PostHandler(w http.ResponseWriter, r *http.Request) {
-	const op = "handlers.register.Post"
+			template.Render(log, w, "pages/register.html", http.StatusOK, data)
+			return
+		case http.MethodPost:
+			_, ok := middleware.GetUser(r.Context())
+			if ok {
+				http.Redirect(w, r, "/", http.StatusSeeOther)
+				return
+			}
 
-	log := h.log.With(
-		slog.String("op", op),
-	)
+			email := r.PostFormValue("email")
+			username := r.PostFormValue("username")
+			password := r.PostFormValue("password")
 
-	email := r.PostFormValue("email")
-	username := r.PostFormValue("username")
-	password := r.PostFormValue("password")
+			log.Info("starting registration")
+			// Registration
+			user, err := ap.Register(r.Context(), email, username, password)
+			if err != nil {
 
-	log.Info("starting registration")
-	// Registration
-	user, err := h.ap.Register(r.Context(), email, username, password)
-	if err != nil {
+				// TODO: need to create helper to collect all possible errors
+				// occured during input validation and return them at once.
+				errorsMsgs := make([]string, 0)
+				if errors.Is(err, forum.ErrUserAlreadyExists) {
+					errorsMsgs = append(errorsMsgs, "Username already taken")
+				}
 
-		errorsMsgs := make([]string, 0)
-		if errors.Is(err, forum.ErrUserAlreadyExists) {
-			errorsMsgs = append(errorsMsgs, "Username already taken")
-		}
+				data := map[string]any{
+					"Title":           "Register Page | Literary Lions",
+					"IsAuthenticated": ok,
+					"Username":        user.Username,
+					"AuthPrefix":      config.AuthPrefix,
+					"Errors":          errorsMsgs,
+				}
 
-		// Render
-		tmpl, err := template.ParseFiles("./templates/layout.html", "./templates/pages/register.html")
-		if err != nil {
-			log.Error("failed parse template", sl.Err(err))
-			http.Error(w, "Error loading template", http.StatusInternalServerError) // TODO: Implement template 5xx
+				template.Render(log, w, "pages/register.html", http.StatusBadRequest, data)
+				return
+			}
+
+			// Login in or redirect to login upon successful registration
+			log.Info("starting login in")
+
+			sess, err := ap.Login(r.Context(), email, password)
+
+			http.SetCookie(w, &http.Cookie{
+				Name:     config.SessionCookie,
+				Value:    sess.ID,
+				Expires:  sess.ExpiresAt,
+				MaxAge:   0,
+				HttpOnly: true,
+				SameSite: http.SameSiteStrictMode,
+			})
+
+			log.Info("cookies set")
+
+			http.Redirect(w, r, "/", http.StatusSeeOther)
+		default:
+			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
-
-		data := map[string]any{
-			"Title":    fmt.Sprintf("%s Profile page | Literary Lions", user.Username),
-			"Username": user.Username,
-			"Errors":   errorsMsgs,
-		}
-
-		var buf bytes.Buffer
-		if err := tmpl.ExecuteTemplate(&buf, "layout", data); err != nil {
-			log.Error("failed to render template", sl.Err(err))
-			http.Error(w, "Error rendering template", http.StatusInternalServerError) // TODO: Implement template 5xx
-			return
-		}
-
-		// slog.Info("buf", slog.String("buffer", buf.String()))
-
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.WriteHeader(http.StatusBadRequest) // TODO: error status
-		buf.WriteTo(w)
-		return
-	}
-
-	// Login in or redirect to login upon successful registration
-	log.Info("starting login in")
-
-	sess, err := h.ap.Login(r.Context(), email, password)
-
-	// Create cookie and add sessID to the value, expiration date as sess expiration_at
-	http.SetCookie(w, &http.Cookie{
-		Name:     SessionCookie,
-		Value:    sess.ID,
-		Expires:  sess.ExpiresAt,
-		MaxAge:   0,
-		HttpOnly: true,
-		SameSite: http.SameSiteStrictMode,
 	})
-
-	log.Info("cookies set")
-
-	// TODO: insert userID, Username into context
-
-	http.Redirect(w, r, "/", http.StatusSeeOther)
 }

@@ -31,10 +31,17 @@
                         >
         <button type="submit" class="search-btn">{{template "search"}}</button>
     </form>
-                <a href="/login">Login</a>
-                <a href="/register">Register</a>
-                <a href="/myprofile">My profile</a>
-                <a href="#">Logout</a>
+                
+                {{if .IsAuthenticated}}
+                    <span>{{.AuthUser.Username}}</span>
+                    <a href="#">My profile</a>
+                    <form action="/logout" method="POST" style="display: inline;">
+                        <button type="submit" class="link-button">Logout</button>
+                    </form>
+                {{else}}
+                    <a href="/login">Login</a>
+                    <a href="/register">Register</a>
+                {{end}}
             </div>
         </nav>
     </header>
@@ -42,6 +49,11 @@
     <div class="forum-container">
         <nav class="forum-side-nav" aria-label="Forum filters">
             <aside class="forum-sidebar">
+                {{if .IsAuthenticated}}
+                <ul>
+                    <li><a href="{{.AuthPrefix}}/new-post">Create post</a></li>
+                </ul>
+                {{end}}
                 <h3>Filters:</h3>
                 <ul>
                     <li><a href="/?filter=all">All posts</a></li>

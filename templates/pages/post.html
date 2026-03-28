@@ -1,14 +1,14 @@
 {{define "content"}}
 <article class="post post-detail">
-    <h1 class="post-title">{{.Title}}</h1>
+    <h1 class="post-title">{{.Post.Title}}</h1>
     <p class="post-tag">Biographies</p>
-    <p class="post-body">{{.Body}}</p>
+    <p class="post-body">{{.Post.Body}}</p>
     {{template "post-meta" .}}
 </article>
 
 <section class="comments">
     <h2 class="section-label">Comments</h2>
-    {{range .Comments}}
+    {{range .Post.Comments}}
     <article class="comment">
         <p class="comment-body">{{.Body}}</p>
         {{template "comment-meta" .}}

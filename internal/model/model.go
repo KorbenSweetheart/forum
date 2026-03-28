@@ -19,6 +19,12 @@ type Session struct {
 	CreatedAt time.Time
 }
 
+type AuthUser struct {
+	UserID   int64
+	Username string
+	SessID   string
+}
+
 type ReactionSummary struct {
 	Likes    int
 	Dislikes int
