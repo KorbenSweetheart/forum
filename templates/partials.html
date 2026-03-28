@@ -1,6 +1,6 @@
 {{define "post-meta"}}
 <div class="post-meta">
-    <span class="post-pill">🧑🏼 Pumbaa</span>
+    <span class="post-pill">🧑🏼 {{.Author.Username}}</span>
 
     <span class="post-pill">
         <form method="POST" action="/posts/{{.Slug}}/like" style="display:inline;">
@@ -32,8 +32,7 @@
         </form>
 
         <button type="submit" class="view">{{template "eye"}} {{.ReactionSummary.Views}}</button>
-        <button type="submit" class="comicon">{{template "message-square"}} {{if .Comments}}{{len
-            .Comments}}{{else}}0{{end}}</button>
+        <button type="submit" class="comicon">{{template "message-square"}} {{if .Comments}}{{len .Comments}}{{else}}0{{end}}</button>
     </span>
 </div>
 {{end}}
@@ -47,21 +46,28 @@
             <li><a href="{{.AuthPrefix}}/new-post">Create post</a></li>
         </ul>
         {{end}}
-        <h3>Filters:</h3>
-        <ul>
-            <li><a href="/?filter=all">All posts</a></li>
-            <li><a href="/?filter=myposts">My posts</a></li>
-            <li><a href="/?filter=liked">Liked posts</a></li>
-        </ul>
-
-        <h3>Categories:</h3>
-        <ul>
-            <li><a href="/?filter=biographies">Biographies</a></li>
-            <li><a href="/?filter=fantasy">Fantasy</a></li>
-            <li><a href="/?filter=history">History</a></li>
-            <li><a href="/?filter=scifi">Sci-Fi</a></li>
-            <li><a href="/?filter=general">General Talk</a></li>
-        </ul>
+        <form method="GET" action="/?{{.Request.URL.RawQuery}}">
+            {{if index .Request.URL.Query "q"}}<input type="hidden" name="q" value="{{index .Request.URL.Query "q" 0}}">{{end}}
+            {{if index .Request.URL.Query "category"}}<input type="hidden" name="category" value="{{index .Request.URL.Query "category" 0}}">{{end}}
+            <h3>Filters:</h3>
+            <ul>
+                <li><button type="submit" name="posts" value="all">All</button></li>
+                <li><button type="submit" name="posts" value="my-posts">My Posts</button></li>
+                <li><button type="submit" name="posts" value="liked">Liked</button></li>
+            </ul>
+        </form>
+        <form method="GET" action="/?{{.Request.URL.RawQuery}}">
+            {{if index .Request.URL.Query "q"}}<input type="hidden" name="q" value="{{index .Request.URL.Query "q" 0}}">{{end}}
+            {{if index .Request.URL.Query "posts"}}<input type="hidden" name="posts" value="{{index .Request.URL.Query "posts" 0}}">{{end}}
+            <h3>Categories:</h3>
+            <ul>
+                <li><button type="submit" name="category" value="biographies">Biographies</button></li>
+                <li><button type="submit" name="category" value="fantasy">Fantasy</button></li>
+                <li><button type="submit" name="category" value="history">History</button></li>
+                <li><button type="submit" name="category" value="scifi">Sci-Fi</button></li>
+                <li><button type="submit" name="category" value="general">General Talk</button></li>
+            </ul>
+        </form>
     </aside>
 </nav>
 {{ end }}

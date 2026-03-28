@@ -43,8 +43,11 @@ type PostFilter struct {
 	// Filter posts by a specific user ID
 	UserID *int64
 
-	// Filter posts that are associated with a specific category ID
-	CategoryID *int64
+	// Filter posts that have been liked by a specific user ID
+	OnlyLikedByUserID *int64
+
+	// Filter posts by a specific category
+	Category *string
 
 	// String query to search for in the post title or body
 	Query *string

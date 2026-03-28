@@ -5,9 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"forum/internal/model"
+	"forum/internal/server/middleware"
 	"forum/internal/storage"
 	"forum/internal/storage/sqlite"
 	"log/slog"
+	"net/http"
 	"net/mail"
 	"regexp"
 	"strings"
@@ -206,6 +208,40 @@ func generateSlug(title string) string {
 	return slug
 }
 
+func (f *Forum) GetPostFilter(r *http.Request) *model.PostFilter {
+	// Example1: /?q=search+term&category=tech&posts=all
+	// Example2: /?q=search+term&category=tech&posts=my-posts
+	// Example3: /?q=search+term&category=tech&posts=liked
+
+	filter := &model.PostFilter{}
+	q := r.URL.Query()
+
+	if query := q.Get("q"); q.Has("q") && len(query) > 0 {
+		filter.Query = &query
+	}
+
+	if category := q.Get("category"); q.Has("category") && len(category) > 0 {
+		filter.Category = &category
+	}
+
+	if user, ok := middleware.GetUser(r.Context()); ok {
+		if listType := q.Get("posts"); q.Has("posts") && len(listType) > 0 {
+			listType := q.Get("posts")
+			switch listType {
+			case "my-posts":
+				filter.UserID = &user.UserID
+			case "liked":
+				filter.OnlyLikedByUserID = &user.UserID
+			default:
+				// invalid list type, ignore the parameter
+				return filter
+			}
+		}
+	}
+
+	return filter
+}
+
 func (f *Forum) CreatePost(ctx context.Context, title string, body string, userId int64) (model.Post, error) {
 	post := model.Post{
 		Title:  title,
@@ -220,8 +256,8 @@ func (f *Forum) CreatePost(ctx context.Context, title string, body string, userI
 	return sp, nil
 }
 
-func (f *Forum) RetrievePost(ctx context.Context, id *int64, slug *string) (model.Post, error) {
-	post, err := f.storage.Retrieve(ctx, id, slug)
+func (f *Forum) RetrievePost(ctx context.Context, id *int64, slug *string, includeRelated *bool) (model.Post, error) {
+	post, err := f.storage.Retrieve(ctx, id, slug, includeRelated)
 	if err != nil {
 		return model.Post{}, fmt.Errorf("failed to get post: %w", err)
 	}

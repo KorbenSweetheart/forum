@@ -6,6 +6,7 @@ import (
 	"forum/internal/server/middleware"
 	"html/template"
 	"log/slog"
+	"maps"
 	"net/http"
 )
 
@@ -76,7 +77,7 @@ func commonData(r *http.Request, meta PageMeta) map[string]any {
 		"Title":           meta.Title,
 		"Heading":         meta.Heading,
 		"AuthPrefix":      config.AuthPrefix,
-		"Path":            r.URL.Path,
+		"Request":         r,
 		"IsAuthenticated": false,
 	}
 
@@ -94,9 +95,7 @@ func commonData(r *http.Request, meta PageMeta) map[string]any {
 
 func RenderPage(log *slog.Logger, w http.ResponseWriter, r *http.Request, tmplName string, statusCode int, meta PageMeta, pageData map[string]any) {
 	data := commonData(r, meta)
-	for key, value := range pageData {
-		data[key] = value
-	}
+	maps.Copy(data, pageData)
 
 	Render(log, w, tmplName, statusCode, data)
 }

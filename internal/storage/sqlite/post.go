@@ -158,14 +158,19 @@ func (s *Storage) buildListPostsQuery(filter *model.PostFilter) (SelectContext, 
 		Where = append(Where, `"p"."author_id" = ?`)
 		args = append(args, *filter.UserID)
 	}
-	if filter.CategoryID != nil {
-		Where = append(Where, `EXISTS (SELECT 1 FROM "post_categories" "pc" WHERE "pc"."post_id" = "p"."id" AND "pc"."category_id" = ?)`)
-		args = append(args, *filter.CategoryID)
+	if filter.Category != nil {
+		s.log.Debug("Filtering posts by category", "category", *filter.Category)
+		Where = append(Where, `EXISTS (SELECT 1 FROM "post_categories" "pc" JOIN "categories" "c" ON "pc"."category_id" = "c"."id" WHERE "pc"."post_id" = "p"."id" AND "c"."slug" = ?)`)
+		args = append(args, *filter.Category)
 	}
 	if filter.Query != nil {
 		Where = append(Where, `("p"."title" LIKE ? OR "p"."body" LIKE ?)`)
 		queryParam := "%" + *filter.Query + "%"
 		args = append(args, queryParam, queryParam)
+	}
+	if filter.OnlyLikedByUserID != nil {
+		Where = append(Where, `EXISTS (SELECT 1 FROM "reactions" "r2" WHERE "r2"."post_id" = "p"."id" AND "r2"."type" = 'like' AND "r2"."user_id" = ?)`)
+		args = append(args, *filter.OnlyLikedByUserID)
 	}
 
 	return SelectContext{
@@ -209,13 +214,12 @@ func (s *Storage) CreatePost(ctx context.Context, post model.Post) (model.Post, 
 	return post, nil
 }
 
-func (s *Storage) Retrieve(ctx context.Context, id *int64, slug *string) (model.Post, error) {
-	includeRelated := true
+func (s *Storage) Retrieve(ctx context.Context, id *int64, slug *string, includeRelated *bool) (model.Post, error) {
 
 	posts, err := s.ListPosts(ctx, &model.PostFilter{
 		ID:             id,
 		Slug:           slug,
-		IncludeRelated: &includeRelated,
+		IncludeRelated: includeRelated,
 	})
 	if err != nil {
 		return model.Post{}, fmt.Errorf("failed to fetch post: %w", err)

@@ -71,5 +71,5 @@ func (r *Router) addPublicRoutes(mux *http.ServeMux) {
 func (r *Router) addProtectedRoutes(mux *http.ServeMux) {
 	// IMPORTANT: in browser it will become /user/new-post
 	mux.Handle("/new-post", handlers.HandleCreatePost(r.log, r.f))
-	mux.Handle("/posts", handlers.HandleListPosts(r.log, r.f))
+	mux.Handle("/{slug}/edit", handlers.HandleUpdatePost(r.log, r.f))
 }
