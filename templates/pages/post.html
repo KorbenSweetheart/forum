@@ -1,23 +1,36 @@
 {{define "content"}}
-<article class="post">
-    <h1>{{.Title}}</h1>
-    <p>{{.Slug}}</p>
-    <p>{{.Body}}</p>
-    <div>🧑🏼 {{.User.Username}}</div>
-    <div>👍 {{.ReactionSummary.Likes}} 👎 {{.ReactionSummary.Dislikes}} 👁️ {{.ReactionSummary.Views}} 💬 {{len
-        .Comments}}</div>
+<article class="post post-detail">
+    <h1 class="post-title">{{.Title}}</h1>
+    <p class="post-tag">Biographies</p>
+    <p class="post-body">{{.Body}}</p>
+    <div class="post-meta">
+        <span class="post-pill">🧑🏼 {{.User.Username}}</span>
+        <span class="post-pill">👍 {{.ReactionSummary.Likes}} 👎 {{.ReactionSummary.Dislikes}} 👁️ {{.ReactionSummary.Views}} 💬 {{len .Comments}}</span>
+    </div>
 </article>
 
 <section class="comments">
-    <h2>Comments</h2>
+    <h2 class="section-label">Comments</h2>
     {{range .Comments}}
-    <div class="comment">
-        <p>{{.Body}}</p>
-        <div>🧑🏼 {{.User.Username}}</div>
-        <div>👍 {{.ReactionSummary.Likes}} 👎 {{.ReactionSummary.Dislikes}} 👁️ {{.ReactionSummary.Views}}</div>
-    </div>
+    <article class="comment">
+        <p class="comment-body">{{.Body}}</p>
+        <div class="comment-meta">
+            <span class="post-pill">🧑🏼 {{.User.Username}}</span>
+            <span class="post-pill">👍 {{.ReactionSummary.Likes}} 👎 {{.ReactionSummary.Dislikes}} 👁️ {{.ReactionSummary.Views}}</span>
+        </div>
+    </article>
     {{else}}
-    <p>No comments yet.</p>
+    <p class="empty-state">No comments yet.</p>
     {{end}}
+</section>
+
+
+<section class="comment-compose">
+    <h2 class="section-label section-label-alt">Leave a comment</h2>
+    <form class="comment-form">
+        <label for="comment-body">Your comment</label>
+        <textarea id="comment-body" name="comment" rows="5" placeholder="Share your thoughts about this post..." disabled></textarea>
+        <button type="button" disabled>Post comment</button>
+    </form>
 </section>
 {{end}}

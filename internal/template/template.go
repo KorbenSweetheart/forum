@@ -52,7 +52,7 @@ func Render(log *slog.Logger, w http.ResponseWriter, tmplName string, statusCode
 	}
 
 	var buf bytes.Buffer
-	if err := tmpl.Execute(&buf, data); err != nil {
+	if err := tmpl.ExecuteTemplate(&buf, "layout", data); err != nil {
 		log.Error("Error rendering template", slog.Any("error", err))
 		http.Error(w, "Error rendering template", http.StatusInternalServerError) // TODO: Render error page
 		return

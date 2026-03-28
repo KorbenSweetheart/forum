@@ -1,23 +1,26 @@
+{{define "layout"}}
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <script src="/static/js/devreload.js" defer></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/style.css">
-    <link rel="icon" href="/static/assets/favicon.png" type="image/png">
-    <script src="/static/js/devreload.js" defer></script>
-    <title>{{.Title}}</title>
+    <link rel="icon" href="/static/assets/favicon_crown.png" type="image/png">
+    <title>LIONS | Reading is back</title>
+    
 </head>
 <body>
+    <div class="site-bg-shape site-bg-shape-center" aria-hidden="true"></div>
     <header class="forum-header">
-        <a href="/" class="home-link>">
-        <img src="/static/assets/lion.jpg" alt="Forum logo" class="forum-logo">
-        <h1 class="forum-title">{{.Title}}</h1>
+        <a href="/" class="home-link">
+            <img src="/static/assets/favicon_crown.png" alt="Forum logo" class="forum-logo">
+            <h1 class="forum-title">LIONS | Reading is back</h1>
         </a>
-        <nav>
+        <nav class="forum-header-nav" aria-label="Primary">
             <div class="topbar">
                 <a href="/login">Login</a>
                 <a href="/register">Register</a>
@@ -28,28 +31,38 @@
     </header>
 
     <div class="forum-container">
-    <nav>
-        <aside class="forum-sidebar">
-            <h3>Filters:</h3>
-            <ul>
-                <li><a href="#">All posts</a></li>
-                <li><a href="#">My posts</a></li>
-                <li><a href="#">Liked posts</a></li>
-            </ul>
+        <nav class="forum-side-nav" aria-label="Forum filters">
+            <aside class="forum-sidebar">
+                <h3>Filters:</h3>
+                <ul>
+                    <li><a href="#">All posts</a></li>
+                    <li><a href="#">My posts</a></li>
+                    <li><a href="#">Liked posts</a></li>
+                </ul>
 
-            <h3>Categories:</h3>
-            <ul>
-                <li><a href="#">Biographies</a></li>
-                <li><a href="#">Fantasy</a></li>
-                <li><a href="#">History</a></li>
-                <li><a href="#">Sci-Fi</a></li>
-                <li><a href="#">General Talk</a></li>
-            </ul>
-        </aside>
-    </nav>
-    <main>
-        {{template  "content" .}}
-    </main>
+                <h3>Categories:</h3>
+                <ul>
+                    <li><a href="#">Biographies</a></li>
+                    <li><a href="#">Fantasy</a></li>
+                    <li><a href="#">History</a></li>
+                    <li><a href="#">Sci-Fi</a></li>
+                    <li><a href="#">General Talk</a></li>
+                </ul>
+            </aside>
+        </nav>
+        <main class="forum-main">
+            {{template "content" .}}
+        </main>
     </div>
+
+    <footer class="forum-footer" aria-label="Footer">
+        <div class="forum-footer-divider" aria-hidden="true"></div>
+        <div class="forum-footer-badges" aria-label="Reading is back">
+            <span class="forum-footer-badge forum-footer-badge-reading">Reading</span>
+            <span class="forum-footer-badge forum-footer-badge-is">Is</span>
+            <span class="forum-footer-badge forum-footer-badge-back">Back</span>
+        </div>
+    </footer>
 </body>
 </html>
+{{end}}
