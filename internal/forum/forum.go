@@ -309,7 +309,21 @@ func (f *Forum) ListPosts(ctx context.Context, filter *model.PostFilter) ([]mode
 		return nil, fmt.Errorf("failed to get all posts: %w", err)
 	}
 
-	log.Debug("list of posts retrieved successfully")
+	log.Debug("list of posts retrieved successfully", slog.Int("num", len(posts)))
 
 	return posts, nil
+}
+
+func (f *Forum) ListCategories(ctx context.Context) ([]model.Category, error) {
+	const op = "forum.ListCategories"
+	log := slog.With(slog.String("op", op))
+
+	categories, err := f.storage.ListCategories(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get all categories: %w", err)
+	}
+
+	log.Debug("list of posts retrieved successfully", slog.Int("num", len(categories)))
+
+	return categories, nil
 }

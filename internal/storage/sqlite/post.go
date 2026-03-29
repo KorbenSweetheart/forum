@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"forum/internal/model"
+	"log/slog"
 	"strings"
 )
 
@@ -358,4 +359,51 @@ func (s *Storage) ListPosts(ctx context.Context, filter *model.PostFilter) ([]mo
 	}
 
 	return posts, nil
+}
+
+func (s *Storage) ListCategories(ctx context.Context) ([]model.Category, error) {
+
+	categoriesQuery := SelectContext{
+		Fields:  "id, name, slug",
+		Table:   `"categories" "c"`,
+		Joins:   "",
+		Where:   "",
+		GroupBy: "",
+		OrderBy: `"c"."name"`,
+		Limit:   "",
+	}
+
+	sql, err := categoriesQuery.Render()
+	if err != nil {
+		return nil, fmt.Errorf("failed to render SQL query: %w", err)
+	}
+
+	s.log.Debug("executing ListCategories query", slog.String("query", sql))
+
+	rows, err := s.db.QueryContext(ctx, sql)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query categories: %w", err)
+	}
+	defer rows.Close()
+
+	var categories []model.Category
+
+	for rows.Next() {
+		var c model.Category
+		scanTargets := []any{&c.ID, &c.Name, &c.Slug}
+
+		if err := rows.Scan(scanTargets...); err != nil {
+			return nil, fmt.Errorf("failed to scan category row: %w", err)
+		}
+
+		categories = append(categories, c)
+	}
+
+	s.log.Debug("Fetched categories", slog.Int("len", len(categories)))
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("error iterating over post rows: %w", err)
+	}
+
+	return categories, nil
 }
