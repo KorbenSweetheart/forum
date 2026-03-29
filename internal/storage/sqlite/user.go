@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"forum/internal/model"
-	"forum/internal/storage"
 )
 
 // CreateUser adds a single user record to database.
@@ -29,6 +28,30 @@ func (s *Storage) CreateUser(ctx context.Context, u *model.User) error {
 
 	// Update the pointer so the caller has the new ID
 	u.ID = id
+
+	return nil
+}
+
+func (s *Storage) ValidateUsernameAndEmail(ctx context.Context, username, email string) error {
+
+	query := `SELECT username, email FROM users WHERE username = ? OR email = ?`
+
+	var existingUsername, existingEmail string
+	err := s.db.QueryRowContext(ctx, query, username, email).Scan(&existingUsername, &existingEmail)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return fmt.Errorf("failed to query rows during validation")
+	}
+
+	if err == nil {
+		var errs []error
+		if existingUsername == username {
+			errs = append(errs, model.ErrUsernameIsTaken)
+		}
+		if existingEmail == email {
+			errs = append(errs, model.ErrEmailIsTaken)
+		}
+		return errors.Join(errs...)
+	}
 
 	return nil
 }
@@ -59,7 +82,7 @@ func (s *Storage) UserByEmail(ctx context.Context, email string) (model.User, er
 	err := s.db.QueryRowContext(ctx, query, email).Scan(&u.ID, &u.Email, &u.Username, &u.PasswordHash, &u.CreatedAt)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return u, storage.ErrUserNotFound
+			return u, model.ErrUserNotFound
 		}
 		return u, fmt.Errorf("failed to fetch user by email: %w", err)
 	}

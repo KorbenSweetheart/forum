@@ -1,6 +1,7 @@
 {{define "layout"}}
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <script src="/static/js/devreload.js" defer></script>
     <meta charset="UTF-8">
@@ -10,9 +11,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/style.css">
     <link rel="icon" href="/static/assets/favicon_crown.png" type="image/png">
-    <title>LIONS | Reading is back</title>
-    
+    <title>{{.Title}}</title>
+
 </head>
+
 <body>
     <div class="site-bg-shape site-bg-shape-center" aria-hidden="true"></div>
     <header class="forum-header">
@@ -22,55 +24,28 @@
         </a>
         <nav class="forum-header-nav" aria-label="Primary">
             <div class="topbar">
-                <form method="GET" action="/search" class="search-form">
-                        <input 
-                        type="text" 
-                        name="q" 
-                        placeholder="Search posts..." 
-                        class="search-input"
-                        >
-        <button type="submit" class="search-btn">{{template "search"}}</button>
-    </form>
-                
+                <form method="GET" action="/?{{.Request.URL.RawQuery}}" class="search-form">
+                    {{if index .Request.URL.Query "posts"}}<input type="hidden" name="posts" value="{{index .Request.URL.Query "posts" 0}}">{{end}}
+                    {{if index .Request.URL.Query "category"}}<input type="hidden" name="category" value="{{index .Request.URL.Query "category" 0}}">{{end}}
+                    <input type="text" name="q" placeholder="Search posts..." class="search-input"{{if index .Request.URL.Query "q"}} value="{{index .Request.URL.Query "q" 0}}"{{end}}>
+                    <button type="submit" class="search-btn">{{template "search"}}</button>
+                </form>
                 {{if .IsAuthenticated}}
-                    <span>{{.AuthUser.Username}}</span>
-                    <a href="#">My profile</a>
-                    <form action="/logout" method="POST" style="display: inline;">
-                        <button type="submit" class="link-button">Logout</button>
-                    </form>
+                <span>{{.AuthUser.Username}}</span>
+                <a href="#">My profile</a>
+                <form action="/logout" method="POST" style="display: inline;">
+                    <button type="submit" class="link-button">Logout</button>
+                </form>
                 {{else}}
-                    <a href="/login">Login</a>
-                    <a href="/register">Register</a>
+                <a href="/login">Login</a>
+                <a href="/register">Register</a>
                 {{end}}
             </div>
         </nav>
     </header>
 
     <div class="forum-container">
-        <nav class="forum-side-nav" aria-label="Forum filters">
-            <aside class="forum-sidebar">
-                {{if .IsAuthenticated}}
-                <ul>
-                    <li><a href="{{.AuthPrefix}}/new-post">Create post</a></li>
-                </ul>
-                {{end}}
-                <h3>Filters:</h3>
-                <ul>
-                    <li><a href="/?filter=all">All posts</a></li>
-                    <li><a href="/?filter=myposts">My posts</a></li>
-                    <li><a href="/?filter=liked">Liked posts</a></li>
-                </ul>
-
-                <h3>Categories:</h3>
-                <ul>
-                    <li><a href="/?filter=biographies">Biographies</a></li>
-                    <li><a href="/?filter=fantasy">Fantasy</a></li>
-                    <li><a href="/?filter=history">History</a></li>
-                    <li><a href="/?filter=scifi">Sci-Fi</a></li>
-                    <li><a href="/?filter=general">General Talk</a></li>
-                </ul>
-            </aside>
-        </nav>
+        {{template "sidebar" .}}
         <main class="forum-main">
             {{template "content" .}}
         </main>
@@ -85,5 +60,6 @@
         </div>
     </footer>
 </body>
+
 </html>
 {{end}}

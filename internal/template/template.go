@@ -3,14 +3,21 @@ package template
 import (
 	"bytes"
 	"forum/config"
+	"forum/internal/server/middleware"
 	"html/template"
 	"log/slog"
+	"maps"
 	"net/http"
 )
 
 var tmpl map[string]*template.Template = make(map[string]*template.Template)
 
 var getTemplate = getTemplateFunc()
+
+type PageMeta struct {
+	Title   string
+	Heading string
+}
 
 func parseTemplate(tmplName string) (*template.Template, error) {
 	return template.ParseFiles(
@@ -63,4 +70,32 @@ func Render(log *slog.Logger, w http.ResponseWriter, tmplName string, statusCode
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(statusCode)
 	buf.WriteTo(w)
+}
+
+func commonData(r *http.Request, meta PageMeta) map[string]any {
+	data := map[string]any{
+		"Title":           meta.Title,
+		"Heading":         meta.Heading,
+		"AuthPrefix":      config.AuthPrefix,
+		"Request":         r,
+		"IsAuthenticated": false,
+	}
+
+	if reqID, ok := r.Context().Value(middleware.RequestIDKey).(string); ok {
+		data["RequestID"] = reqID
+	}
+
+	if user, ok := middleware.GetUser(r.Context()); ok {
+		data["IsAuthenticated"] = true
+		data["AuthUser"] = user
+	}
+
+	return data
+}
+
+func RenderPage(log *slog.Logger, w http.ResponseWriter, r *http.Request, tmplName string, statusCode int, meta PageMeta, pageData map[string]any) {
+	data := commonData(r, meta)
+	maps.Copy(data, pageData)
+
+	Render(log, w, tmplName, statusCode, data)
 }

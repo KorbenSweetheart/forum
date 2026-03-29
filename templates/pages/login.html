@@ -8,7 +8,12 @@
         <label for="password">Password:</label>
         <input type="password" name="password" id="password" required value="LionKing">
 
+        <input type="hidden" name="next" value="{{ .NextURL }}">
+
         <button type="submit">Login</button>
+        {{ with .LoginError }}
+            <span class="error" style="color: red;">{{ . }}</span>
+        {{ end }}
     </form>
 </section>
 {{ end }}

@@ -5,8 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"forum/internal/model"
-	"forum/internal/storage"
+	"forum/internal/server/middleware"
+	"forum/internal/storage/sqlite"
 	"log/slog"
+	"net/http"
 	"net/mail"
 	"regexp"
 	"strings"
@@ -16,40 +18,21 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-var (
-	ErrInvalidCreds      = errors.New("invalid credentials")
-	ErrInvalidEmail      = errors.New("invalid email address")
-	ErrInvalidName       = errors.New("invalid username")
-	ErrInvalidPass       = errors.New("invalid password")
-	ErrUserAlreadyExists = errors.New("user already exists")
-	// Username already taken
-)
-
 var usernameRegex = regexp.MustCompile(`^[a-zA-Z0-9_-]{3,32}$`)
 
-type DataProvider interface {
-	CreateUser(ctx context.Context, u *model.User) error
-	CreateSession(ctx context.Context, sess model.Session) error
-	DeleteSession(ctx context.Context, uuid string) error
-	UserByEmail(ctx context.Context, email string) (model.User, error)
-	SessionByID(ctx context.Context, sessID string) (model.Session, error)
-	GetPostBySlug(ctx context.Context, slug string) (model.Post, error)
-	CreatePost(ctx context.Context, post model.Post) (model.Post, error)
-	GetAllPosts(ctx context.Context) ([]model.Post, error)
-}
-
 type Forum struct {
-	storage DataProvider
+	storage *sqlite.Storage
 	log     *slog.Logger
 }
 
-func New(s DataProvider, log *slog.Logger) *Forum {
+func New(s *sqlite.Storage, log *slog.Logger) *Forum {
 	return &Forum{
 		storage: s,
 		log:     log,
 	}
 }
 
+// GeneratePasswordHash generates bcrypt hash based on the provided password.
 func (f *Forum) GeneratePasswordHash(password string) (string, error) {
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), 9) // Rounds (Cost Factor): 9
 	if err != nil {
@@ -59,24 +42,20 @@ func (f *Forum) GeneratePasswordHash(password string) (string, error) {
 }
 
 // Register creates a user profile, adds a record to the db table, prepopulates the ID, and returns it to the caller.
-func (f *Forum) Register(ctx context.Context, email, name, pw string) (model.User, error) {
+func (f *Forum) Register(ctx context.Context, username, email, pw string) (model.User, error) {
 	const op = "forum.Register"
+	log := f.log.With(slog.String("op", op))
 
-	// TODO: Move into separate methods that will be called from the handler.
-	email = strings.ToLower(strings.TrimSpace(email))
-	_, err := mail.ParseAddress(email)
-	if err != nil {
-		return model.User{}, ErrInvalidEmail
+	if err := validateRegistrationInput(username, email, pw); err != nil {
+		log.Debug("invalid registration input")
+		return model.User{}, err
 	}
 
-	if !validateUsernameRegex(name) {
-		return model.User{}, ErrInvalidName
+	// select query to db to check if username and email are present, if so, collect errors.
+	if err := f.storage.ValidateUsernameAndEmail(ctx, username, email); err != nil {
+		log.Debug("username or email already taken")
+		return model.User{}, err
 	}
-
-	if len(pw) < 8 {
-		return model.User{}, ErrInvalidPass
-	}
-	// till here
 
 	hash, err := f.GeneratePasswordHash(pw)
 	if err != nil {
@@ -85,46 +64,64 @@ func (f *Forum) Register(ctx context.Context, email, name, pw string) (model.Use
 
 	u := &model.User{
 		Email:        email,
-		Username:     name,
+		Username:     username,
 		PasswordHash: string(hash),
 	}
 	// email, username, password_hash
-	// log.Info("registering user")
+	log.Info("registering user")
 
 	// Note: User ID prepopulated from the db with LastInsertId() func.
 	if err := f.storage.CreateUser(ctx, u); err != nil {
 		return model.User{}, fmt.Errorf("failed to create user: %w", err)
 	}
 
-	// log.Info("user registered successfully")
+	log.Info("user registered successfully")
 
 	return *u, nil
 }
 
+// validateRegistrationInput is a helper function that validates the registration input data.
+func validateRegistrationInput(username, email, pw string) error {
+	var errs []error
+
+	if !usernameRegex.MatchString(username) {
+		errs = append(errs, model.ErrInvalidUsernameFormat)
+	}
+
+	email = strings.ToLower(strings.TrimSpace(email))
+	_, err := mail.ParseAddress(email)
+	if err != nil {
+		errs = append(errs, model.ErrInvalidEmailFormat)
+	}
+
+	if len(pw) < 8 {
+		errs = append(errs, model.ErrInvalidPassFormat)
+	}
+
+	return errors.Join(errs...)
+}
+
 // Login creates a session if credentials are valid and returns a session data, username back to the caller.
 func (f *Forum) Login(ctx context.Context, email, pw string) (model.Session, error) {
-	// const op = "forum.Login"
+	const op = "forum.Login"
+	log := f.log.With(slog.String("op", op))
 
-	// log := f.log.With(
-	// 	slog.String("op", op),
-	// )
-
-	slog.Info("starting login")
+	log.Info("starting login")
 
 	email = strings.ToLower(strings.TrimSpace(email))
 
 	user, err := f.storage.UserByEmail(ctx, email)
 	if err != nil {
-		f.log.Debug("login failed", "email", email, "error", err)
-		return model.Session{}, ErrInvalidCreds
+		log.Debug("login failed", "email", email, "error", err)
+		return model.Session{}, model.ErrInvalidCreds
 	}
 
 	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(pw)); err != nil {
-		f.log.Debug("login failed", "email", email, "error", err)
-		return model.Session{}, ErrInvalidCreds
+		log.Debug("login failed", "email", email, "error", err)
+		return model.Session{}, model.ErrInvalidCreds
 	}
 
-	slog.Info("creating session UUID")
+	log.Info("creating session UUID")
 
 	uuid, err := uuid.NewV7()
 	if err != nil {
@@ -141,27 +138,24 @@ func (f *Forum) Login(ctx context.Context, email, pw string) (model.Session, err
 		return model.Session{}, fmt.Errorf("failed to create session record: %w", err)
 	}
 
-	slog.Info("session created successfully")
+	log.Info("session created successfully")
 
-	slog.Info("login completed successfully")
+	log.Info("login completed successfully")
 
 	return *sess, nil
 }
 
-// Logout .
+// Logout deletes the session from the storage.
 func (f *Forum) Logout(ctx context.Context, UUID string) error {
 	const op = "forum.Logout"
-
-	log := slog.With(
-		slog.String("op", op),
-	)
+	log := slog.With(slog.String("op", op))
 
 	log.Info("starting logout")
 
 	// using UUID delete the session record from the table
 	err := f.storage.DeleteSession(ctx, UUID)
 	if err != nil {
-		if errors.Is(err, storage.ErrSessionNotFound) {
+		if errors.Is(err, model.ErrSessionNotFound) {
 			return fmt.Errorf("failed to delete session: %w", err)
 		}
 		return fmt.Errorf("unexpected error: %w", err)
@@ -174,35 +168,31 @@ func (f *Forum) Logout(ctx context.Context, UUID string) error {
 
 // ValidateSession checks the session UUID and returns the UserID if the session is valid.
 func (f *Forum) ValidateSession(ctx context.Context, sessID string) (int64, string, error) {
+	const op = "forum.ValidateSession"
+	log := slog.With(slog.String("op", op))
+
 	// get session by UUID string
 	sess, err := f.storage.SessionByID(ctx, sessID)
 	if err != nil {
-		if errors.Is(err, storage.ErrSessionNotFound) {
-			return 0, "", storage.ErrInvalidSession
+		if errors.Is(err, model.ErrSessionNotFound) {
+			return 0, "", model.ErrInvalidSession
 		}
 		return 0, "", fmt.Errorf("failed to get session record: %w", err)
 	}
 
 	if time.Now().UTC().After(sess.ExpiresAt) {
+		log.Info("deleting expired session")
 		err := f.storage.DeleteSession(ctx, sessID)
-		if err != nil && !errors.Is(err, storage.ErrSessionNotFound) {
+		if err != nil && !errors.Is(err, model.ErrSessionNotFound) {
 			return 0, "", fmt.Errorf("failed to delete expired session: %w", err)
 		}
-		return 0, "", storage.ErrInvalidSession
+		return 0, "", model.ErrInvalidSession
 	}
 	return sess.UserID, sess.Username, nil
 }
 
 func validateUsernameRegex(username string) bool {
 	return usernameRegex.MatchString(username)
-}
-
-func (f *Forum) GetPostBySlug(ctx context.Context, slug string) (model.Post, error) {
-	post, err := f.storage.GetPostBySlug(ctx, slug)
-	if err != nil {
-		return model.Post{}, fmt.Errorf("failed to get post by slug: %w", err)
-	}
-	return post, nil
 }
 
 var nonAlphanumericRegex = regexp.MustCompile(`[^a-z0-9-]+`)
@@ -224,24 +214,102 @@ func generateSlug(title string) string {
 	return slug
 }
 
+func (f *Forum) GetPostFilter(r *http.Request) *model.PostFilter {
+	// Example1: /?q=search+term&category=tech&posts=all
+	// Example2: /?q=search+term&category=tech&posts=my-posts
+	// Example3: /?q=search+term&category=tech&posts=liked
+
+	filter := &model.PostFilter{}
+	q := r.URL.Query()
+
+	if query := q.Get("q"); q.Has("q") && len(query) > 0 {
+		filter.Query = &query
+	}
+
+	if category := q.Get("category"); q.Has("category") && len(category) > 0 {
+		filter.Category = &category
+	}
+
+	if user, ok := middleware.GetUser(r.Context()); ok {
+		if listType := q.Get("posts"); q.Has("posts") && len(listType) > 0 {
+			listType := q.Get("posts")
+			switch listType {
+			case "my-posts":
+				filter.UserID = &user.UserID
+			case "liked":
+				filter.OnlyLikedByUserID = &user.UserID
+			default:
+				// invalid list type, ignore the parameter
+				return filter
+			}
+		}
+	}
+
+	return filter
+}
+
 func (f *Forum) CreatePost(ctx context.Context, title string, body string, userId int64) (model.Post, error) {
+	const op = "forum.CreatePost"
+	log := slog.With(slog.String("op", op))
+
 	post := model.Post{
 		Title:  title,
 		Body:   body,
 		UserID: &userId,
 		Slug:   generateSlug(title),
 	}
+
+	log.Debug("creating post")
+
 	sp, err := f.storage.CreatePost(ctx, post)
 	if err != nil {
 		return model.Post{}, fmt.Errorf("failed to create post: %w", err)
 	}
+
+	log.Debug("post created successfully")
+
 	return sp, nil
 }
 
-func (f *Forum) GetAllPosts(ctx context.Context) ([]model.Post, error) {
-	posts, err := f.storage.GetAllPosts(ctx)
+func (f *Forum) RetrievePost(ctx context.Context, id *int64, slug *string, includeRelated *bool) (model.Post, error) {
+	post, err := f.storage.Retrieve(ctx, id, slug, includeRelated)
+	if err != nil {
+		return model.Post{}, fmt.Errorf("failed to get post: %w", err)
+	}
+	return post, nil
+}
+
+func (f *Forum) DeletePost(ctx context.Context, id int64) error {
+	err := f.storage.DeletePost(ctx, id)
+	if err != nil {
+		return fmt.Errorf("failed to delete post: %w", err)
+	}
+	return nil
+}
+
+func (f *Forum) UpdatePost(ctx context.Context, id int64, title string, body string) (model.Post, error) {
+	post := model.Post{
+		ID:    &id,
+		Title: title,
+		Body:  body,
+	}
+	up, err := f.storage.UpdatePost(ctx, post)
+	if err != nil {
+		return model.Post{}, fmt.Errorf("failed to update post: %w", err)
+	}
+	return up, nil
+}
+
+func (f *Forum) ListPosts(ctx context.Context, filter *model.PostFilter) ([]model.Post, error) {
+	const op = "forum.ListPosts"
+	log := slog.With(slog.String("op", op))
+
+	posts, err := f.storage.ListPosts(ctx, filter)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get all posts: %w", err)
 	}
+
+	log.Debug("list of posts retrieved successfully")
+
 	return posts, nil
 }

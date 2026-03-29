@@ -2,107 +2,205 @@ package sqlite
 
 import (
 	"context"
-	"database/sql"
-	"errors"
 	"fmt"
 	"forum/internal/model"
+	"strings"
 )
 
-func (s *Storage) GetPostBySlug(ctx context.Context, slug string) (model.Post, error) {
-	post_query := `SELECT
-		p."id",
-		p."title",
-		p."slug",
-		p."body",
-		p."created_at",
-		u."id" as user__id,
-		u."email" as user__email,
-		u."username" as user__username,
-		u."created_at" as user__created_at,
-		SUM(CASE WHEN r.type = 'like' THEN 1 ELSE 0 END) as likes,
-		SUM(CASE WHEN r.type = 'dislike' THEN 1 ELSE 0 END) as dislikes,
-		SUM(CASE WHEN r.type = 'view' THEN 1 ELSE 0 END) as views
-	FROM posts p
-	LEFT JOIN users u
-		ON p.user_id = u.id
-	LEFT JOIN reactions r
-	ON r.post_id = p.id AND r.comment_id IS NULL
-	WHERE p.slug = ?
-	GROUP BY p.id
-	ORDER BY p.created_at DESC
-	LIMIT 1
-	`
-
-	var p model.Post
-	var pu model.User
-	var pr model.ReactionSummary
-
-	err := s.db.QueryRowContext(ctx, post_query, slug).Scan(&p.ID, &p.Title, &p.Slug, &p.Body, &p.CreatedAt, &pu.ID, &pu.Email, &pu.Username, &pu.CreatedAt, &pr.Likes, &pr.Dislikes, &pr.Views)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return model.Post{}, fmt.Errorf("post not found: %w", err)
-		}
-		s.log.Error("failed to fetch post by slug", "slug", slug, "error", err)
-		return model.Post{}, fmt.Errorf("failed to fetch post by slug: %w", err)
+func sqlInPlaceholders(n int) string {
+	if n <= 0 {
+		return ""
 	}
-	p.User = &pu
-	p.ReactionSummary = &pr
 
-	comments_query := `SELECT
-		c."id",
-		c."post_id",
-		c."user_id",
-		c."parent_comment_id",
-		c."body",
-		c."created_at",
-		u."id" as user__id,
-		u."email" as user__email,
-		u."username" as user__username,
-		u."created_at" as user__created_at,
-		SUM(CASE WHEN r.type = 'like' THEN 1 ELSE 0 END) as likes,
-		SUM(CASE WHEN r.type = 'dislike' THEN 1 ELSE 0 END) as dislikes,
-		SUM(CASE WHEN r.type = 'view' THEN 1 ELSE 0 END) as views
-	FROM comments c
-	LEFT JOIN users u
-		ON c.user_id = u.id
-	LEFT JOIN reactions r
-		ON r.post_id = c.post_id AND r.comment_id = c.id
-	WHERE c.post_id = ?
-	GROUP BY c.id
-	ORDER BY c.created_at ASC
-	`
+	placeholders := make([]string, n)
+	for i := range placeholders {
+		placeholders[i] = "?"
+	}
+	return strings.Join(placeholders, ", ")
+}
 
-	rows, err := s.db.QueryContext(ctx, comments_query, p.ID)
+func (s *Storage) buildListCommentsByPostIDsQuery(filter *model.PostFilter, postIDs []int64) (SelectContext, []any) {
+	Fields := aliasColumns("c", model.CommentsColumns, nil)
+	Joins := []string{}
+	GroupBy := []string{}
+	args := make([]any, 0, len(postIDs))
+
+	if filter.ShouldIncludeAuthor() {
+		relation := "author"
+		Fields = append(Fields, aliasColumns("u", model.UsersColumns, &relation)...)
+		Joins = append(Joins, `LEFT JOIN "users" "u" ON "c"."author_id" = "u"."id"`)
+	}
+
+	if filter.ShouldIncludeReactionSummary() {
+		Fields = append(Fields, `SUM(CASE WHEN "r"."type" = 'like' THEN 1 ELSE 0 END) as "reaction_summary__likes"`)
+		Fields = append(Fields, `SUM(CASE WHEN "r"."type" = 'dislike' THEN 1 ELSE 0 END) as "reaction_summary__dislikes"`)
+		Fields = append(Fields, `SUM(CASE WHEN "r"."type" = 'view' THEN 1 ELSE 0 END) as "reaction_summary__views"`)
+		Joins = append(Joins, `LEFT JOIN "reactions" "r" ON "r"."post_id" = "c"."post_id" AND "r"."comment_id" = "c"."id"`)
+		GroupBy = append(GroupBy, `"c"."id"`)
+	}
+
+	for _, id := range postIDs {
+		args = append(args, id)
+	}
+
+	where := fmt.Sprintf(`"c"."post_id" IN (%s)`, sqlInPlaceholders(len(postIDs)))
+
+	return SelectContext{
+		Fields:  strings.Join(Fields, ", "),
+		Table:   `"comments" "c"`,
+		Joins:   strings.Join(Joins, " "),
+		Where:   where,
+		GroupBy: strings.Join(GroupBy, ", "),
+		OrderBy: `"c"."created_at" ASC`,
+		Limit:   "",
+	}, args
+}
+
+func (s *Storage) listCommentsByPostIDs(ctx context.Context, filter *model.PostFilter, postIDs []int64) (map[int64][]model.Comment, error) {
+	if len(postIDs) == 0 {
+		return map[int64][]model.Comment{}, nil
+	}
+
+	commentsQuery, args := s.buildListCommentsByPostIDsQuery(filter, postIDs)
+	sql, err := commentsQuery.Render()
 	if err != nil {
-		s.log.Error("failed to fetch comments for post", "post_id", p.ID, "error", err)
-		return model.Post{}, fmt.Errorf("failed to fetch comments for post: %w", err)
+		return nil, fmt.Errorf("failed to render SQL query: %w", err)
+	}
+
+	s.log.Debug("executing ListCommentsByPostIDs query", "query", sql, "args", args)
+
+	rows, err := s.db.QueryContext(ctx, sql, args...)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query comments: %w", err)
 	}
 	defer rows.Close()
 
-	var comments []model.Comment
-
+	commentsByPostID := make(map[int64][]model.Comment)
 	for rows.Next() {
 		var c model.Comment
-		var r model.ReactionSummary
-		var cu model.User
-		s.log.Debug("scanning comment row", "post_id", p.ID)
-		if err := rows.Scan(&c.ID, &c.PostId, &c.UserID, &c.ParentCommentId, &c.Body, &c.CreatedAt, &cu.ID, &cu.Email, &cu.Username, &cu.CreatedAt, &r.Likes, &r.Dislikes, &r.Views); err != nil {
-			s.log.Error("failed to scan comment row", "post_id", p.ID, "error", err)
+		scanTargets := []any{&c.ID, &c.PostId, &c.UserID, &c.ParentCommentId, &c.Body, &c.CreatedAt}
+
+		if filter.ShouldIncludeAuthor() {
+			author := &model.User{}
+			c.Author = author
+			scanTargets = append(scanTargets, &author.ID, &author.Email, &author.Username, &author.CreatedAt)
+		}
+
+		if filter.ShouldIncludeReactionSummary() {
+			reactionSummary := &model.ReactionSummary{}
+			c.ReactionSummary = reactionSummary
+			scanTargets = append(scanTargets, &reactionSummary.Likes, &reactionSummary.Dislikes, &reactionSummary.Views)
+		}
+
+		if err := rows.Scan(scanTargets...); err != nil {
+			return nil, fmt.Errorf("failed to scan comment row: %w", err)
+		}
+
+		if c.PostId == nil {
 			continue
 		}
-		c.User = &cu
-		c.ReactionSummary = &r
-		comments = append(comments, c)
+
+		commentsByPostID[*c.PostId] = append(commentsByPostID[*c.PostId], c)
 	}
 
-	p.Comments = &comments
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("error iterating over comment rows: %w", err)
+	}
 
-	return p, nil
+	return commentsByPostID, nil
+}
+
+func (s *Storage) buildListPostsQuery(filter *model.PostFilter) (SelectContext, []any) {
+
+	if filter == nil {
+		filter = &model.PostFilter{}
+	}
+
+	Table := `"posts" "p"`
+	Fields := aliasColumns("p", model.PostsColumns, nil)
+	Joins := []string{}
+	GroupBy := []string{}
+	Where := []string{}
+	args := []any{}
+
+	if filter.ShouldIncludeAuthor() {
+		relation := "author"
+		Fields = append(Fields, aliasColumns("u", model.UsersColumns, &relation)...)
+		Joins = append(Joins, `JOIN "users" "u" ON "p"."author_id" = "u"."id"`)
+	}
+
+	if filter.ShouldIncludeReactionSummary() {
+		Fields = append(Fields, `SUM(CASE WHEN "r"."type" = 'like' THEN 1 ELSE 0 END) as "reaction_summary__likes"`)
+		Fields = append(Fields, `SUM(CASE WHEN "r"."type" = 'dislike' THEN 1 ELSE 0 END) as "reaction_summary__dislikes"`)
+		Fields = append(Fields, `SUM(CASE WHEN "r"."type" = 'view' THEN 1 ELSE 0 END) as "reaction_summary__views"`)
+		Joins = append(Joins, `LEFT JOIN "reactions" "r" ON "r"."post_id" = "p"."id" AND "r"."comment_id" IS NULL`)
+
+		if filter.ShouldIncludeComments() {
+			// We will skip calculating comments count since the comments
+			// will be fetched separately and we want to avoid the overhead of counting them in SQL.
+			Fields = append(Fields, `0 as "reaction_summary__comments_count"`)
+		} else {
+			// If comments are not included, we can calculate the count directly in SQL without the overhead of fetching them.
+			Fields = append(Fields, `(SELECT COUNT(*) FROM "comments" WHERE "comments"."post_id" = "p"."id") as "reaction_summary__comments_count"`)
+		}
+		GroupBy = append(GroupBy, `"p"."id"`)
+	}
+
+	if filter.ID != nil {
+		Where = append(Where, `"p"."id" = ?`)
+		args = append(args, *filter.ID)
+	}
+	if filter.Slug != nil {
+		Where = append(Where, `"p"."slug" = ?`)
+		args = append(args, *filter.Slug)
+	}
+	if filter.UserID != nil {
+		Where = append(Where, `"p"."author_id" = ?`)
+		args = append(args, *filter.UserID)
+	}
+	if filter.Category != nil {
+		s.log.Debug("Filtering posts by category", "category", *filter.Category)
+		Where = append(Where, `EXISTS (SELECT 1 FROM "post_categories" "pc" JOIN "categories" "c" ON "pc"."category_id" = "c"."id" WHERE "pc"."post_id" = "p"."id" AND "c"."slug" = ?)`)
+		args = append(args, *filter.Category)
+	}
+	if filter.Query != nil {
+		Where = append(Where, `("p"."title" LIKE ? OR "p"."body" LIKE ?)`)
+		queryParam := "%" + *filter.Query + "%"
+		args = append(args, queryParam, queryParam)
+	}
+	if filter.OnlyLikedByUserID != nil {
+		Where = append(Where, `EXISTS (SELECT 1 FROM "reactions" "r2" WHERE "r2"."post_id" = "p"."id" AND "r2"."type" = 'like' AND "r2"."user_id" = ?)`)
+		args = append(args, *filter.OnlyLikedByUserID)
+	}
+
+	return SelectContext{
+		Fields:  strings.Join(Fields, ", "),
+		Table:   Table,
+		Joins:   strings.Join(Joins, " "),
+		Where:   strings.Join(Where, " AND "),
+		GroupBy: strings.Join(GroupBy, ", "),
+		OrderBy: "",
+		Limit:   "",
+	}, args
 }
 
 func (s *Storage) CreatePost(ctx context.Context, post model.Post) (model.Post, error) {
-	query := `INSERT INTO posts (user_id, title, slug, body) VALUES (?, ?, ?, ?)`
-	result, err := s.db.ExecContext(ctx, query, post.UserID, post.Title, post.Slug, post.Body)
+	if post.UserID == nil {
+		return model.Post{}, fmt.Errorf("author_id is required")
+	}
+
+	insert := InsertContext{
+		Table:  `"posts"`,
+		Fields: `"author_id", "title", "slug", "body"`,
+		Values: `?, ?, ?, ?`,
+	}
+
+	query, err := insert.Render()
+	if err != nil {
+		return model.Post{}, fmt.Errorf("failed to render insert query: %w", err)
+	}
+
+	result, err := s.db.ExecContext(ctx, query, *post.UserID, post.Title, post.Slug, post.Body)
 	if err != nil {
 		return model.Post{}, fmt.Errorf("failed to insert post: %w", err)
 	}
@@ -111,6 +209,153 @@ func (s *Storage) CreatePost(ctx context.Context, post model.Post) (model.Post, 
 	if err != nil {
 		return model.Post{}, fmt.Errorf("failed to get last insert id: %w", err)
 	}
+
 	post.ID = &id
 	return post, nil
+}
+
+func (s *Storage) Retrieve(ctx context.Context, id *int64, slug *string, includeRelated *bool) (model.Post, error) {
+
+	posts, err := s.ListPosts(ctx, &model.PostFilter{
+		ID:             id,
+		Slug:           slug,
+		IncludeRelated: includeRelated,
+	})
+	if err != nil {
+		return model.Post{}, fmt.Errorf("failed to fetch post: %w", err)
+	}
+
+	if len(posts) == 0 {
+		return model.Post{}, fmt.Errorf("post not found")
+	}
+
+	return posts[0], nil
+}
+
+func (s *Storage) UpdatePost(ctx context.Context, post model.Post) (model.Post, error) {
+	if post.ID == nil {
+		return model.Post{}, fmt.Errorf("post ID is required for update")
+	}
+
+	update := UpdateContext{
+		Table: `"posts"`,
+		Set:   `"title" = ?, "slug" = ?, "body" = ?`,
+		Where: `"id" = ?`,
+	}
+
+	query, err := update.Render()
+	if err != nil {
+		return model.Post{}, fmt.Errorf("failed to render update query: %w", err)
+	}
+
+	_, err = s.db.ExecContext(ctx, query, post.Title, post.Slug, post.Body, *post.ID)
+	if err != nil {
+		return model.Post{}, fmt.Errorf("failed to update post: %w", err)
+	}
+
+	return post, nil
+}
+
+func (s *Storage) DeletePost(ctx context.Context, postID int64) error {
+	delete := DeleteContext{
+		Table: `"posts"`,
+		Where: `"id" = ?`,
+	}
+
+	query, err := delete.Render()
+	if err != nil {
+		return fmt.Errorf("failed to render delete query: %w", err)
+	}
+
+	_, err = s.db.ExecContext(ctx, query, postID)
+	if err != nil {
+		return fmt.Errorf("failed to delete post: %w", err)
+	}
+
+	return nil
+}
+
+func (s *Storage) ListPosts(ctx context.Context, filter *model.PostFilter) ([]model.Post, error) {
+	if filter == nil {
+		filter = &model.PostFilter{}
+	}
+
+	var posts []model.Post
+
+	postsQuery, args := s.buildListPostsQuery(filter)
+
+	sql, err := postsQuery.Render()
+	if err != nil {
+		return nil, fmt.Errorf("failed to render SQL query: %w", err)
+	}
+
+	s.log.Debug("executing ListPosts query", "query", sql, "args", args)
+
+	rows, err := s.db.QueryContext(ctx, sql, args...)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query posts: %w", err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var p model.Post
+		scanTargets := []any{&p.ID, &p.UserID, &p.Title, &p.Slug, &p.Body, &p.CreatedAt}
+
+		if filter.ShouldIncludeAuthor() {
+			author := &model.User{}
+			p.Author = author
+			scanTargets = append(scanTargets, &author.ID, &author.Email, &author.Username, &author.CreatedAt)
+		}
+
+		if filter.ShouldIncludeReactionSummary() {
+			reactionSummary := &model.ReactionSummary{}
+			p.ReactionSummary = reactionSummary
+			scanTargets = append(scanTargets, &reactionSummary.Likes, &reactionSummary.Dislikes, &reactionSummary.Views, &reactionSummary.CommentsCount)
+		}
+
+		if err := rows.Scan(scanTargets...); err != nil {
+			return nil, fmt.Errorf("failed to scan post row: %w", err)
+		}
+
+		posts = append(posts, p)
+	}
+
+	s.log.Debug("Fetched posts", "len", len(posts))
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("error iterating over post rows: %w", err)
+	}
+
+	if filter.ShouldIncludeComments() && len(posts) > 0 {
+		postIDs := make([]int64, 0, len(posts))
+		for _, post := range posts {
+			if post.ID != nil {
+				postIDs = append(postIDs, *post.ID)
+			}
+		}
+
+		commentsByPostID, err := s.listCommentsByPostIDs(ctx, filter, postIDs)
+		if err != nil {
+			return nil, fmt.Errorf("failed to list comments for posts: %w", err)
+		}
+
+		for i := range posts {
+			emptyComments := []model.Comment{}
+			posts[i].Comments = &emptyComments
+
+			if posts[i].ID == nil {
+				continue
+			}
+
+			if comments, ok := commentsByPostID[*posts[i].ID]; ok {
+				posts[i].Comments = &comments
+			}
+
+			if posts[i].ReactionSummary != nil {
+				posts[i].ReactionSummary.CommentsCount = len(*posts[i].Comments)
+			}
+		}
+	}
+
+	return posts, nil
 }

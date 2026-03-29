@@ -66,16 +66,16 @@ CREATE TABLE
 CREATE TABLE
     IF NOT EXISTS posts (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        user_id INTEGER NOT NULL,
+        author_id INTEGER NOT NULL,
         title TEXT NOT NULL CHECK (length (trim(title)) > 0),
         slug TEXT NOT NULL UNIQUE,
         body TEXT NOT NULL CHECK (length (trim(body)) > 0),
         created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        FOREIGN KEY (user_id) REFERENCES users (id)
+        FOREIGN KEY (author_id) REFERENCES users (id)
     );
 
 INSERT
-OR IGNORE INTO posts (id, user_id, title, slug, body)
+OR IGNORE INTO posts (id, author_id, title, slug, body)
 VALUES
     (
         1,
@@ -110,12 +110,12 @@ it''s about choosing joy and finding family wherever you make it.'
 CREATE TABLE
     IF NOT EXISTS categories (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        name TEXT NOT NULL UNIQUE,
-        slug TEXT NOT NULL UNIQUE
+        "name" TEXT NOT NULL UNIQUE,
+        "slug" TEXT NOT NULL UNIQUE
     );
 
 INSERT
-OR IGNORE INTO categories (id, name, slug)
+OR IGNORE INTO categories (id, "name", "slug")
 VALUES
     (1, 'General', 'general'),
     (2, 'Movies', 'movies');
@@ -150,18 +150,18 @@ VALUES
 CREATE TABLE
     IF NOT EXISTS comments (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
+        author_id INTEGER NOT NULL,
         post_id INTEGER NOT NULL,
-        user_id INTEGER NOT NULL,
         parent_comment_id INTEGER,
         body TEXT NOT NULL CHECK (length (trim(body)) > 0),
         created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (post_id) REFERENCES posts (id) ON DELETE CASCADE,
-        FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+        FOREIGN KEY (author_id) REFERENCES users (id) ON DELETE CASCADE,
         FOREIGN KEY (parent_comment_id) REFERENCES comments (id) ON DELETE CASCADE,
         UNIQUE (id, post_id)
     );
 
-INSERT OR IGNORE INTO comments (id, post_id, user_id, parent_comment_id, body)
+INSERT OR IGNORE INTO comments (id, post_id, author_id, parent_comment_id, body)
 VALUES
     (1, 1, 2, NULL, 'I think Scar''s actions were driven by a deep-seated jealousy and a desire for power. He felt overshadowed by Mufasa and wanted to prove himself. It''s a tragic story of how envy can lead to destructive choices.'),
     (2, 1, 4, NULL, 'Scar''s betrayal is a classic example of how unchecked ambition and resentment can lead to devastating consequences. He was willing to destroy his own family to achieve his goals, which ultimately led to his downfall.'),
