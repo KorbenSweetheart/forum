@@ -27,8 +27,8 @@ type Forum struct {
 
 func New(s *sqlite.Storage, log *slog.Logger) *Forum {
 	return &Forum{
+		storage: s,
 		log:     log,
-		storage: dp,
 	}
 }
 
@@ -301,6 +301,9 @@ func (f *Forum) UpdatePost(ctx context.Context, id int64, title string, body str
 }
 
 func (f *Forum) ListPosts(ctx context.Context, filter *model.PostFilter) ([]model.Post, error) {
+	const op = "forum.ListPosts"
+	log := slog.With(slog.String("op", op))
+
 	posts, err := f.storage.ListPosts(ctx, filter)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get all posts: %w", err)
