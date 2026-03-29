@@ -8,7 +8,6 @@
     <p class="post-tag">Biographies</p>
     <p class="post-body">{{.Body}}</p>
 
-    <!-- If post author is current user render a link to the edit page -->
     {{if .CanEdit}}
     <p><a href="{{$root.AuthPrefix}}/{{.Slug}}/edit">Edit post</a></p>
     {{end}}
