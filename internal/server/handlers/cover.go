@@ -1,7 +1,15 @@
 package handlers
 
-import "net/http"
+import (
+	"forum/internal/template"
+	"log/slog"
+	"net/http"
+)
 
-func HandleCover(w http.ResponseWriter, r *http.Request) {
-	http.ServeFile(w, r, "./templates/pages/cover.html")
+func HandleCover(log *slog.Logger) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		template.RenderPage(log, w, r, "pages/cover.html", http.StatusOK, template.PageMeta{
+			Title: "LIONS",
+		}, nil)
+	}
 }

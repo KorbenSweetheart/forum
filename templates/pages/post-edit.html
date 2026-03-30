@@ -1,12 +1,14 @@
 {{ define "content" }}
-<form method="POST" action="{{.AuthPrefix}}/{{.Post.Slug}}/edit">
-    <label for="title">Title</label>
-    <input type="text" id="title" name="title" value="{{.Post.Title}}" required>
+<section class="auth-panel post-editor-panel">
+    <h2 class="auth-title">Edit Post</h2>
+    <form class="auth-form post-editor-form" method="POST" action="{{.AuthPrefix}}/{{.Post.Slug}}/edit">
+        <label for="title">Title</label>
+        <input type="text" id="title" name="title" value="{{.Post.Title}}" required>
 
-    <label for="body">Body</label>
-    <textarea id="body" name="body" required>{{.Post.Body}}</textarea>
+        <label for="body">Body</label>
+        <textarea id="body" name="body" class="post-editor-textarea" rows="14" required>{{.Post.Body}}</textarea>
 
-    <label for="category">Category:</label>
+        <label for="category">Category</label>
         <select name="category" id="category">
             <option value="general" {{if eq .Post.Category "general"}}selected{{end}}>General</option>
             <option value="fantasy" {{if eq .Post.Category "fantasy"}}selected{{end}}>Fantasy</option>
@@ -15,6 +17,7 @@
             <option value="biographies" {{if eq .Post.Category "biographies"}}selected{{end}}>Biographies</option>
         </select>
 
-    <button type="submit">Update Post</button>
-</form>
+        <button type="submit">Update Post</button>
+    </form>
+</section>
 {{ end }}

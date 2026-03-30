@@ -15,5 +15,11 @@
     
     {{template "post-meta" .}}
 </article>
+{{else}}
+<section class="post empty-post-state">
+    <h2 class="post-title">Nothing Yet</h2>
+    <p class="empty-state">Nothing yet under this category 👎</p>
+    <a href="{{$root.AuthPrefix}}/new-post" class="empty-state-link">Create a new post?</a>
+</section>
 {{end}}
 {{end}}

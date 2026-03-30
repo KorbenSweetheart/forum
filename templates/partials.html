@@ -1,39 +1,39 @@
 {{define "post-meta"}}
 <div class="post-meta">
-    <span class="post-pill">🧑🏼 {{.Author.Username}}</span>
+    <span class="post-pill"><span class="post-pill-emoji">👑</span> <span class="post-pill-text">{{.Author.Username}}</span></span>
 
-    <span class="post-pill">
+    <div class="post-reactions" aria-label="Post reactions">
         <form method="POST" action="/posts/{{.Slug}}/like" style="display:inline;">
-            <button type="submit" class="like">{{template "thumbs-up"}} 2</button>
+            <button type="submit" class="reaction-button like">👍 2</button>
         </form>
 
         <form method="POST" action="/posts/{{.Slug}}/dislike" style="display:inline;">
-            <button type="submit" class="dislike">{{template "thumbs-down"}} 0</button>
+            <button type="submit" class="reaction-button dislike">👎 0</button>
         </form>
 
-        <button type="submit" class="view">{{template "eye"}} 1</button>
-        <button type="submit" class="comicon">{{template "message-square"}} 0</button>
-    </span>
+        <button type="submit" class="reaction-button view">👁️ 1</button>
+        <button type="submit" class="reaction-button comicon">💬 0</button>
+    </div>
 </div>
 {{end}}
 
 
 {{define "comment-meta"}}
 <div class="post-meta">
-    <span class="post-pill">🧑🏼 {{.Author.Username}}</span>
+    <span class="post-pill"><span class="post-pill-emoji">👑</span> <span class="post-pill-text">{{.Author.Username}}</span></span>
 
-    <span class="post-pill">
+    <div class="post-reactions" aria-label="Comment reactions">
         <form method="POST" action="/comments/{{.ID}}/like" style="display:inline;">
-            <button type="submit" class="like">{{template "thumbs-up"}} {{.ReactionSummary.Likes}}</button>
+            <button type="submit" class="reaction-button like">👍 {{.ReactionSummary.Likes}}</button>
         </form>
 
         <form method="POST" action="/comments/{{.ID}}/dislike" style="display:inline;">
-            <button type="submit" class="dislike">{{template "thumbs-down"}} {{.ReactionSummary.Dislikes}}</button>
+            <button type="submit" class="reaction-button dislike">👎 {{.ReactionSummary.Dislikes}}</button>
         </form>
 
-        <button type="submit" class="view">{{template "eye"}} {{.ReactionSummary.Views}}</button>
-        <button type="submit" class="comicon">{{template "message-square"}} {{if .Comments}}{{len .Comments}}{{else}}0{{end}}</button>
-    </span>
+        <button type="submit" class="reaction-button view">👁️ {{.ReactionSummary.Views}}</button>
+        <button type="submit" class="reaction-button comicon">💬 {{if .Comments}}{{len .Comments}}{{else}}0{{end}}</button>
+    </div>
 </div>
 {{end}}
 
@@ -42,30 +42,32 @@
 <nav class="forum-side-nav" aria-label="Forum filters">
     <aside class="forum-sidebar">
         {{if .IsAuthenticated}}
-        <ul>
-            <li><a href="{{.AuthPrefix}}/new-post">Create post</a></li>
-        </ul>
+        <div class="forum-sidebar-section">
+            <ul class="forum-sidebar-list">
+                <li><a href="{{.AuthPrefix}}/new-post" class="forum-sidebar-control forum-sidebar-cta">Create post</a></li>
+            </ul>
+        </div>
         {{end}}
-        <form method="GET" action="/?{{.Request.URL.RawQuery}}">
+        <form method="GET" action="/?{{.Request.URL.RawQuery}}" class="forum-sidebar-section">
             {{if index .Request.URL.Query "q"}}<input type="hidden" name="q" value="{{index .Request.URL.Query "q" 0}}">{{end}}
             {{if index .Request.URL.Query "category"}}<input type="hidden" name="category" value="{{index .Request.URL.Query "category" 0}}">{{end}}
-            <h3>Filters:</h3>
-            <ul>
-                <li><button type="submit" name="posts" value="all">All</button></li>
-                <li><button type="submit" name="posts" value="my-posts">My Posts</button></li>
-                <li><button type="submit" name="posts" value="liked">Liked</button></li>
+            <h3 class="forum-sidebar-heading">Filters:</h3>
+            <ul class="forum-sidebar-list">
+                <li><button type="submit" name="posts" value="all" class="forum-sidebar-control">All</button></li>
+                <li><button type="submit" name="posts" value="my-posts" class="forum-sidebar-control">My Posts</button></li>
+                <li><button type="submit" name="posts" value="liked" class="forum-sidebar-control">Liked</button></li>
             </ul>
         </form>
-        <form method="GET" action="/?{{.Request.URL.RawQuery}}">
+        <form method="GET" action="/?{{.Request.URL.RawQuery}}" class="forum-sidebar-section">
             {{if index .Request.URL.Query "q"}}<input type="hidden" name="q" value="{{index .Request.URL.Query "q" 0}}">{{end}}
             {{if index .Request.URL.Query "posts"}}<input type="hidden" name="posts" value="{{index .Request.URL.Query "posts" 0}}">{{end}}
-            <h3>Categories:</h3>
-            <ul>
-                <li><button type="submit" name="category" value="biographies">Biographies</button></li>
-                <li><button type="submit" name="category" value="fantasy">Fantasy</button></li>
-                <li><button type="submit" name="category" value="history">History</button></li>
-                <li><button type="submit" name="category" value="scifi">Sci-Fi</button></li>
-                <li><button type="submit" name="category" value="general">General Talk</button></li>
+            <h3 class="forum-sidebar-heading">Categories:</h3>
+            <ul class="forum-sidebar-list">
+                <li><button type="submit" name="category" value="biographies" class="forum-sidebar-control">Biographies</button></li>
+                <li><button type="submit" name="category" value="fantasy" class="forum-sidebar-control">Fantasy</button></li>
+                <li><button type="submit" name="category" value="history" class="forum-sidebar-control">History</button></li>
+                <li><button type="submit" name="category" value="scifi" class="forum-sidebar-control">Sci-Fi</button></li>
+                <li><button type="submit" name="category" value="general" class="forum-sidebar-control">General Talk</button></li>
             </ul>
         </form>
     </aside>
