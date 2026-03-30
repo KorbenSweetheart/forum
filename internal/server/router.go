@@ -28,9 +28,9 @@ func (r *Router) Handler() http.Handler {
 	fs := http.FileServer(http.Dir("./static"))
 	rootMux.Handle("/static/", http.StripPrefix("/static/", fs))
 
-	// if config.Environment == "development" {
-	// 	rootMux.HandleFunc("GET /dev/reload", handlers.HandleDevReload(r.log))
-	// }
+	if config.Environment == "development" {
+		rootMux.HandleFunc("GET /dev/reload", handlers.HandleDevReload(r.log))
+	}
 
 	// Public router
 	publicMux := http.NewServeMux()
