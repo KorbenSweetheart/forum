@@ -4,7 +4,6 @@ import (
 	"forum/internal/forum"
 	"forum/internal/model"
 	"forum/internal/server/middleware"
-	"forum/internal/template"
 	"forum/internal/utils"
 	"log/slog"
 	"net/http"
@@ -24,7 +23,7 @@ func HandleHome(log *slog.Logger, f *forum.Forum) http.Handler {
 		)
 
 		if _, ok := middleware.GetUser(r.Context()); !ok {
-			template.RenderPage(log, w, r, "pages/cover.html", http.StatusOK, template.PageMeta{
+			RenderPage(log, w, r, f, "pages/cover.html", http.StatusOK, PageMeta{
 				Title:   "Welcome Back | Literary Lions",
 				Heading: "Welcome back to the Literary Lions Forum",
 			}, nil)
@@ -50,7 +49,7 @@ func HandleHome(log *slog.Logger, f *forum.Forum) http.Handler {
 			"Posts": postItems,
 		}
 
-		template.RenderPage(log, w, r, "pages/post-list.html", http.StatusOK, template.PageMeta{
+		RenderPage(log, w, r, f, "pages/post-list.html", http.StatusOK, PageMeta{
 			Title:   "Home Page | Literary Lions",
 			Heading: "Welcome to the Literary Lions Forum",
 		}, data)

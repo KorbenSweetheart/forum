@@ -1,22 +1,16 @@
 package handlers
 
 import (
-	"context"
 	"errors"
 	"forum/config"
+	"forum/internal/forum"
 	"forum/internal/model"
 	"forum/internal/server/middleware"
-	"forum/internal/template"
 	"log/slog"
 	"net/http"
 )
 
-type AccessProvider interface {
-	Register(ctx context.Context, username, email, pw string) (model.User, error)
-	Login(ctx context.Context, email, pw string) (model.Session, error)
-}
-
-func HandleRegister(log *slog.Logger, ap AccessProvider) http.Handler {
+func HandleRegister(log *slog.Logger, f *forum.Forum) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		const op = "handlers.HandleRegister"
 
@@ -32,7 +26,7 @@ func HandleRegister(log *slog.Logger, ap AccessProvider) http.Handler {
 				return
 			}
 
-			template.RenderPage(log, w, r, "pages/register.html", http.StatusOK, template.PageMeta{
+			RenderPage(log, w, r, f, "pages/register.html", http.StatusOK, PageMeta{
 				Title: "Register Page | Literary Lions",
 			}, nil)
 			return
@@ -49,7 +43,7 @@ func HandleRegister(log *slog.Logger, ap AccessProvider) http.Handler {
 
 			log.Info("starting registration")
 			// Registration
-			_, err := ap.Register(r.Context(), username, email, password)
+			_, err := f.Register(r.Context(), username, email, password)
 			if err != nil {
 
 				errMessages := make(map[string]string)
@@ -77,7 +71,7 @@ func HandleRegister(log *slog.Logger, ap AccessProvider) http.Handler {
 					"Errors":            errMessages,
 				}
 
-				template.RenderPage(log, w, r, "pages/register.html", http.StatusBadRequest, template.PageMeta{
+				RenderPage(log, w, r, f, "pages/register.html", http.StatusBadRequest, PageMeta{
 					Title: "Register Page | Literary Lions",
 				}, data)
 				return
@@ -86,7 +80,7 @@ func HandleRegister(log *slog.Logger, ap AccessProvider) http.Handler {
 			// Login in or redirect to login upon successful registration
 			log.Info("starting login in")
 
-			sess, err := ap.Login(r.Context(), email, password)
+			sess, err := f.Login(r.Context(), email, password)
 
 			http.SetCookie(w, &http.Cookie{
 				Name:     config.SessionCookie,

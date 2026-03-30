@@ -8,11 +8,9 @@
 
     <label for="category">Category:</label>
         <select name="category" id="category">
-            <option value="general">General</option>
-            <option value="fantasy">Fantasy</option>
-            <option value="history">History</option>
-            <option value="sci-fi">Sci-Fi</option>
-            <option value="biographies">Biographies</option>
+            {{range .Categories}}
+                <option id="{{.ID}}" value="{{.Slug}}">{{.Name}}</option>
+            {{end}}
         </select>
 
     <button type="submit">Create Post</button>

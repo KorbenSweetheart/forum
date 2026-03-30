@@ -369,7 +369,7 @@ func (s *Storage) ListCategories(ctx context.Context) ([]model.Category, error) 
 		Joins:   "",
 		Where:   "",
 		GroupBy: "",
-		OrderBy: `"c"."name"`,
+		OrderBy: `"c"."id"`,
 		Limit:   "",
 	}
 

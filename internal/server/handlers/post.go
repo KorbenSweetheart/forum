@@ -3,7 +3,6 @@ package handlers
 import (
 	"forum/internal/forum"
 	"forum/internal/server/middleware"
-	"forum/internal/template"
 	"forum/internal/utils"
 	"log/slog"
 	"net/http"
@@ -24,7 +23,7 @@ func HandleGetPost(log *slog.Logger, f *forum.Forum) http.Handler {
 		if err != nil {
 			log.Error("failed to get post by slug", "slug", slug, "error", err)
 			data["Message"] = "We don't seem to have the post you're looking for."
-			template.RenderPage(log, w, r, "pages/404.html", http.StatusNotFound, template.PageMeta{
+			RenderPage(log, w, r, f, "pages/404.html", http.StatusNotFound, PageMeta{
 				Title: "Not Found | Literary Lions",
 			}, data)
 			return
@@ -32,7 +31,7 @@ func HandleGetPost(log *slog.Logger, f *forum.Forum) http.Handler {
 
 		data["Post"] = post
 
-		template.RenderPage(log, w, r, "pages/post.html", http.StatusOK, template.PageMeta{
+		RenderPage(log, w, r, f, "pages/post.html", http.StatusOK, PageMeta{
 			Title: post.Title + " | Literary Lions",
 		}, data)
 	})
@@ -51,7 +50,7 @@ func HandleCreatePost(log *slog.Logger, f *forum.Forum) http.Handler {
 
 		switch r.Method {
 		case http.MethodGet:
-			template.RenderPage(log, w, r, "pages/post-create.html", http.StatusOK, template.PageMeta{
+			RenderPage(log, w, r, f, "pages/post-create.html", http.StatusOK, PageMeta{
 				Title: "Create Post | Literary Lions",
 			}, data)
 			return
@@ -105,7 +104,7 @@ func HandleUpdatePost(log *slog.Logger, f *forum.Forum) http.Handler {
 
 		switch r.Method {
 		case http.MethodGet:
-			template.RenderPage(log, w, r, "pages/post-edit.html", http.StatusOK, template.PageMeta{
+			RenderPage(log, w, r, f, "pages/post-edit.html", http.StatusOK, PageMeta{
 				Title: "Edit Post | Literary Lions",
 			}, data)
 			return
