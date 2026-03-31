@@ -5,7 +5,11 @@
     <a href="/post/{{.Slug}}" class="post-card-link">
         <h1 class="post-title">{{.Title}}</h1>
     </a>
-    <p class="post-tag">Biographies</p>
+    {{with .Categories}}
+        {{range .}}
+    <p class="post-tag">{{.Name}}</p>
+        {{end}}
+    {{end}}
     <p class="post-body">{{.Body}}</p>
 
     {{if .CanEdit}}

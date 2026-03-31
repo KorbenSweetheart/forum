@@ -30,6 +30,8 @@ func HandleGetPost(log *slog.Logger, f *forum.Forum) http.Handler {
 		}
 
 		data["Post"] = post
+		authUser, isAuthenticated := middleware.GetUser(r.Context())
+		data["CanEdit"] = canEditPost(post.UserID, isAuthenticated, authUser.UserID)
 
 		RenderPage(log, w, r, f, "pages/post.html", http.StatusOK, PageMeta{
 			Title: post.Title + " | Literary Lions",
@@ -89,8 +91,8 @@ func HandleUpdatePost(log *slog.Logger, f *forum.Forum) http.Handler {
 			return
 		}
 
-		user, _ := middleware.GetUser(r.Context())
-		if post.UserID == nil || *post.UserID != user.UserID {
+		user, isAuthenticated := middleware.GetUser(r.Context())
+		if !canEditPost(post.UserID, isAuthenticated, user.UserID) {
 			log.Warn("user attempted to update a post they don't own", "userID", user.UserID, "postID", post.ID)
 			http.Error(w, "You don't have permission to edit this post", http.StatusForbidden)
 			return

@@ -172,5 +172,5 @@ var (
 	PostsColumns      = []string{"id", "author_id", "title", "slug", "body", "created_at"}
 	CategoriesColumns = []string{"id", "name", "slug"}
 	CommentsColumns   = []string{"id", "post_id", "author_id", "parent_comment_id", "body", "created_at"}
-	ReactionsColumns  = []string{"id", "author_id", "post_id", "comment_id", "type", "created_at"}
+	ReactionsColumns  = []string{"id", "user_id", "post_id", "comment_id", "type", "created_at"}
 )

@@ -19,7 +19,7 @@ const (
 					VALUES ({{.Values}});`)
 
 	UPDATE_QUERY = (`UPDATE {{.Table}}
-					SET {{.SetClause}}{{if .Where}}
+					SET {{.Set}}{{if .Where}}
 					WHERE {{.Where}}{{end}};`)
 
 	DELETE_QUERY = (`DELETE FROM {{.Table}}{{if .Where}}

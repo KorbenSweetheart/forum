@@ -111,6 +111,140 @@ func (s *Storage) listCommentsByPostIDs(ctx context.Context, filter *model.PostF
 	return commentsByPostID, nil
 }
 
+func (s *Storage) buildListCategoriesByPostIDsQuery(postIDs []int64) (SelectContext, []any) {
+	fields := []string{`"pc"."post_id"`}
+	fields = append(fields, aliasColumns("c", model.CategoriesColumns, nil)...)
+	args := make([]any, 0, len(postIDs))
+
+	for _, id := range postIDs {
+		args = append(args, id)
+	}
+
+	where := fmt.Sprintf(`"pc"."post_id" IN (%s)`, sqlInPlaceholders(len(postIDs)))
+
+	return SelectContext{
+		Fields:  strings.Join(fields, ", "),
+		Table:   `"post_categories" "pc"`,
+		Joins:   `JOIN "categories" "c" ON "pc"."category_id" = "c"."id"`,
+		Where:   where,
+		GroupBy: "",
+		OrderBy: `"pc"."post_id" ASC, "c"."name" ASC`,
+		Limit:   "",
+	}, args
+}
+
+func (s *Storage) listCategoriesByPostIDs(ctx context.Context, postIDs []int64) (map[int64][]model.Category, error) {
+	if len(postIDs) == 0 {
+		return map[int64][]model.Category{}, nil
+	}
+
+	categoriesQuery, args := s.buildListCategoriesByPostIDsQuery(postIDs)
+	sql, err := categoriesQuery.Render()
+	if err != nil {
+		return nil, fmt.Errorf("failed to render SQL query: %w", err)
+	}
+
+	s.log.Debug("executing ListCategoriesByPostIDs query", "query", sql, "args", args)
+
+	rows, err := s.db.QueryContext(ctx, sql, args...)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query categories: %w", err)
+	}
+	defer rows.Close()
+
+	categoriesByPostID := make(map[int64][]model.Category)
+	for rows.Next() {
+		var postID int64
+		var category model.Category
+
+		if err := rows.Scan(&postID, &category.ID, &category.Name, &category.Slug); err != nil {
+			return nil, fmt.Errorf("failed to scan category row: %w", err)
+		}
+
+		categoriesByPostID[postID] = append(categoriesByPostID[postID], category)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("error iterating over category rows: %w", err)
+	}
+
+	return categoriesByPostID, nil
+}
+
+func (s *Storage) buildListReactionsByPostIDsQuery(postIDs []int64) (SelectContext, []any) {
+	fields := aliasColumns("r", model.ReactionsColumns, nil)
+	args := make([]any, 0, len(postIDs))
+
+	for _, id := range postIDs {
+		args = append(args, id)
+	}
+
+	where := fmt.Sprintf(`"r"."post_id" IN (%s) AND "r"."comment_id" IS NULL`, sqlInPlaceholders(len(postIDs)))
+
+	return SelectContext{
+		Fields:  strings.Join(fields, ", "),
+		Table:   `"reactions" "r"`,
+		Joins:   "",
+		Where:   where,
+		GroupBy: "",
+		OrderBy: `"r"."created_at" ASC`,
+		Limit:   "",
+	}, args
+}
+
+func (s *Storage) listReactionsByPostIDs(ctx context.Context, postIDs []int64) (map[int64][]model.Reaction, error) {
+	if len(postIDs) == 0 {
+		return map[int64][]model.Reaction{}, nil
+	}
+
+	reactionsQuery, args := s.buildListReactionsByPostIDsQuery(postIDs)
+	sql, err := reactionsQuery.Render()
+	if err != nil {
+		return nil, fmt.Errorf("failed to render SQL query: %w", err)
+	}
+
+	s.log.Debug("executing ListReactionsByPostIDs query", "query", sql, "args", args)
+
+	rows, err := s.db.QueryContext(ctx, sql, args...)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query reactions: %w", err)
+	}
+	defer rows.Close()
+
+	reactionsByPostID := make(map[int64][]model.Reaction)
+	for rows.Next() {
+		var reaction model.Reaction
+
+		if err := rows.Scan(&reaction.ID, &reaction.UserID, &reaction.PostID, &reaction.CommentID, &reaction.Type, &reaction.CreatedAt); err != nil {
+			return nil, fmt.Errorf("failed to scan reaction row: %w", err)
+		}
+
+		if reaction.PostID == nil {
+			continue
+		}
+
+		postID := int64(*reaction.PostID)
+		reactionsByPostID[postID] = append(reactionsByPostID[postID], reaction)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("error iterating over reaction rows: %w", err)
+	}
+
+	return reactionsByPostID, nil
+}
+
+func collectPostIDs(posts []model.Post) []int64 {
+	postIDs := make([]int64, 0, len(posts))
+	for _, post := range posts {
+		if post.ID != nil {
+			postIDs = append(postIDs, *post.ID)
+		}
+	}
+
+	return postIDs
+}
+
 func (s *Storage) buildListPostsQuery(filter *model.PostFilter) (SelectContext, []any) {
 
 	if filter == nil {
@@ -327,13 +461,53 @@ func (s *Storage) ListPosts(ctx context.Context, filter *model.PostFilter) ([]mo
 		return nil, fmt.Errorf("error iterating over post rows: %w", err)
 	}
 
-	if filter.ShouldIncludeComments() && len(posts) > 0 {
-		postIDs := make([]int64, 0, len(posts))
-		for _, post := range posts {
-			if post.ID != nil {
-				postIDs = append(postIDs, *post.ID)
+	if len(posts) == 0 {
+		return posts, nil
+	}
+
+	postIDs := collectPostIDs(posts)
+
+	if filter.ShouldIncludeCategories() {
+		categoriesByPostID, err := s.listCategoriesByPostIDs(ctx, postIDs)
+		if err != nil {
+			return nil, fmt.Errorf("failed to list categories for posts: %w", err)
+		}
+
+		for i := range posts {
+			emptyCategories := []model.Category{}
+			posts[i].Categories = &emptyCategories
+
+			if posts[i].ID == nil {
+				continue
+			}
+
+			if categories, ok := categoriesByPostID[*posts[i].ID]; ok {
+				posts[i].Categories = &categories
 			}
 		}
+	}
+
+	if filter.ShouldIncludeReactions() {
+		reactionsByPostID, err := s.listReactionsByPostIDs(ctx, postIDs)
+		if err != nil {
+			return nil, fmt.Errorf("failed to list reactions for posts: %w", err)
+		}
+
+		for i := range posts {
+			emptyReactions := []model.Reaction{}
+			posts[i].Reactions = &emptyReactions
+
+			if posts[i].ID == nil {
+				continue
+			}
+
+			if reactions, ok := reactionsByPostID[*posts[i].ID]; ok {
+				posts[i].Reactions = &reactions
+			}
+		}
+	}
+
+	if filter.ShouldIncludeComments() {
 
 		commentsByPostID, err := s.listCommentsByPostIDs(ctx, filter, postIDs)
 		if err != nil {

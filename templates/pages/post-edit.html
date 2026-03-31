@@ -6,15 +6,6 @@
     <label for="body">Body</label>
     <textarea id="body" name="body" required>{{.Post.Body}}</textarea>
 
-    <label for="category">Category:</label>
-        <select name="category" id="category">
-            <option value="general" {{if eq .Post.Category "general"}}selected{{end}}>General</option>
-            <option value="fantasy" {{if eq .Post.Category "fantasy"}}selected{{end}}>Fantasy</option>
-            <option value="history" {{if eq .Post.Category "history"}}selected{{end}}>History</option>
-            <option value="sci-fi" {{if eq .Post.Category "sci-fi"}}selected{{end}}>Sci-Fi</option>
-            <option value="biographies" {{if eq .Post.Category "biographies"}}selected{{end}}>Biographies</option>
-        </select>
-
     <button type="submit">Update Post</button>
 </form>
 {{ end }}

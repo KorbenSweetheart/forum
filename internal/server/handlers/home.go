@@ -41,7 +41,7 @@ func HandleHome(log *slog.Logger, f *forum.Forum) http.Handler {
 		authUser, isAuthenticated := middleware.GetUser(r.Context())
 		postItems := make([]PostListItem, 0, len(posts))
 		for _, post := range posts {
-			canEdit := isAuthenticated && post.UserID != nil && *post.UserID == authUser.UserID
+			canEdit := canEditPost(post.UserID, isAuthenticated, authUser.UserID)
 			postItems = append(postItems, PostListItem{Post: post, CanEdit: canEdit})
 		}
 

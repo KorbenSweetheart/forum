@@ -1,18 +1,18 @@
 {{define "post-meta"}}
 <div class="post-meta">
-    <span class="post-pill">🧑🏼 {{.Author.Username}}</span>
+    <span class="post-pill">🧑🏼 {{if .Author}}{{.Author.Username}}{{else}}Unknown{{end}}</span>
 
     <span class="post-pill">
         <form method="POST" action="/posts/{{.Slug}}/like" style="display:inline;">
-            <button type="submit" class="like">{{template "thumbs-up"}} 2</button>
+            <button type="submit" class="like">{{template "thumbs-up"}} {{if .ReactionSummary}}{{.Likes}}{{else}}0{{end}}</button>
         </form>
 
         <form method="POST" action="/posts/{{.Slug}}/dislike" style="display:inline;">
-            <button type="submit" class="dislike">{{template "thumbs-down"}} 0</button>
+            <button type="submit" class="dislike">{{template "thumbs-down"}} {{if .ReactionSummary}}{{.Dislikes}}{{else}}0{{end}}</button>
         </form>
 
-        <button type="submit" class="view">{{template "eye"}} 1</button>
-        <button type="submit" class="comicon">{{template "message-square"}} 0</button>
+        <button type="submit" class="view">{{template "eye"}} {{if .ReactionSummary}}{{.Views}}{{else}}0{{end}}</button>
+        <button type="submit" class="comicon">{{template "message-square"}} {{if .ReactionSummary}}{{.CommentsCount}}{{else}}0{{end}}</button>
     </span>
 </div>
 {{end}}
@@ -20,18 +20,18 @@
 
 {{define "comment-meta"}}
 <div class="post-meta">
-    <span class="post-pill">🧑🏼 {{.Author.Username}}</span>
+    <span class="post-pill">🧑🏼 {{if .Author}}{{.Author.Username}}{{else}}Unknown{{end}}</span>
 
     <span class="post-pill">
         <form method="POST" action="/comments/{{.ID}}/like" style="display:inline;">
-            <button type="submit" class="like">{{template "thumbs-up"}} {{.ReactionSummary.Likes}}</button>
+            <button type="submit" class="like">{{template "thumbs-up"}} {{if .ReactionSummary}}{{.Likes}}{{else}}0{{end}}</button>
         </form>
 
         <form method="POST" action="/comments/{{.ID}}/dislike" style="display:inline;">
-            <button type="submit" class="dislike">{{template "thumbs-down"}} {{.ReactionSummary.Dislikes}}</button>
+            <button type="submit" class="dislike">{{template "thumbs-down"}} {{if .ReactionSummary}}{{.Dislikes}}{{else}}0{{end}}</button>
         </form>
 
-        <button type="submit" class="view">{{template "eye"}} {{.ReactionSummary.Views}}</button>
+        <button type="submit" class="view">{{template "eye"}} {{if .ReactionSummary}}{{.Views}}{{else}}0{{end}}</button>
         <button type="submit" class="comicon">{{template "message-square"}} {{if .Comments}}{{len .Comments}}{{else}}0{{end}}</button>
     </span>
 </div>
