@@ -1,22 +1,16 @@
 package handlers
 
 import (
-	"context"
 	"errors"
 	"forum/config"
+	"forum/internal/forum"
 	"forum/internal/model"
 	"forum/internal/server/middleware"
-	"forum/internal/template"
 	"log/slog"
 	"net/http"
 )
 
-type AccessProvider interface {
-	Register(ctx context.Context, username, email, pw string) (model.User, error)
-	Login(ctx context.Context, email, pw string) (model.Session, error)
-}
-
-func HandleRegister(log *slog.Logger, ap AccessProvider) http.Handler {
+func HandleRegister(log *slog.Logger, f *forum.Forum) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		const op = "handlers.HandleRegister"
 
@@ -32,9 +26,7 @@ func HandleRegister(log *slog.Logger, ap AccessProvider) http.Handler {
 				return
 			}
 
-			template.RenderPage(log, w, r, "pages/register.html", http.StatusOK, template.PageMeta{
-				Title: "Register Page | Literary Lions",
-			}, nil)
+			RenderPage(log, w, r, f, "pages/register.html", http.StatusOK, "Register Page | Literary Lions", nil)
 			return
 		case http.MethodPost:
 			_, ok := middleware.GetUser(r.Context())
@@ -49,7 +41,7 @@ func HandleRegister(log *slog.Logger, ap AccessProvider) http.Handler {
 
 			log.Info("starting registration")
 			// Registration
-			_, err := ap.Register(r.Context(), username, email, password)
+			_, err := f.Register(r.Context(), username, email, password)
 			if err != nil {
 
 				errMessages := make(map[string]string)
@@ -70,23 +62,20 @@ func HandleRegister(log *slog.Logger, ap AccessProvider) http.Handler {
 					errMessages["Email"] = "An account with this email already exists."
 				}
 
-				// TODO: add to map created above, not new one.
 				data := map[string]any{
 					"SubmittedEmail":    email,
 					"SubmittedUsername": username,
 					"Errors":            errMessages,
 				}
 
-				template.RenderPage(log, w, r, "pages/register.html", http.StatusBadRequest, template.PageMeta{
-					Title: "Register Page | Literary Lions",
-				}, data)
+				RenderPage(log, w, r, f, "pages/register.html", http.StatusBadRequest, "Register Page | Literary Lions", data)
 				return
 			}
 
 			// Login in or redirect to login upon successful registration
 			log.Info("starting login in")
 
-			sess, err := ap.Login(r.Context(), email, password)
+			sess, err := f.Login(r.Context(), email, password)
 
 			http.SetCookie(w, &http.Cookie{
 				Name:     config.SessionCookie,

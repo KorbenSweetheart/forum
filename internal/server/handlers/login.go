@@ -1,28 +1,19 @@
 package handlers
 
 import (
-	"context"
 	"errors"
 	"forum/config"
+	"forum/internal/forum"
 	"forum/internal/lib/logger/sl"
 	"forum/internal/model"
 	"forum/internal/server/middleware"
-	"forum/internal/template"
 	"log/slog"
 	"net/http"
 	"net/url"
 	"strings"
 )
 
-type LoginProvider interface {
-	Login(ctx context.Context, email, pw string) (model.Session, error)
-}
-
-// TODO:
-// Open Redirect Protection: When using the ?next= redirect, always validate that the URL starts with /.
-// If you don't, a hacker could send a link like forum.com/login?next=http://evil.com to steal credentials.
-
-func HandleLogin(log *slog.Logger, lp LoginProvider) http.Handler {
+func HandleLogin(log *slog.Logger, f *forum.Forum) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		const op = "handlers.HandleLogin"
 		log := log.With(slog.String("op", op))
@@ -42,9 +33,7 @@ func HandleLogin(log *slog.Logger, lp LoginProvider) http.Handler {
 				"NextURL": nextURL,
 			}
 
-			template.RenderPage(log, w, r, "pages/login.html", http.StatusOK, template.PageMeta{
-				Title: "Login Page | Literary Lions",
-			}, data)
+			RenderPage(log, w, r, f, "pages/login.html", http.StatusOK, "Login Page | Literary Lions", data)
 			return
 		case http.MethodPost:
 			_, ok := middleware.GetUser(r.Context())
@@ -54,7 +43,7 @@ func HandleLogin(log *slog.Logger, lp LoginProvider) http.Handler {
 			}
 
 			email, pw := r.FormValue("email"), r.FormValue("password")
-			sess, err := lp.Login(r.Context(), email, pw)
+			sess, err := f.Login(r.Context(), email, pw)
 			if err != nil {
 				if errors.Is(err, model.ErrInvalidCreds) {
 					data := map[string]any{
@@ -64,9 +53,7 @@ func HandleLogin(log *slog.Logger, lp LoginProvider) http.Handler {
 
 					log.Debug("login failed: invalid credentials", slog.String("email", email), slog.String("password", pw), sl.Err(err))
 
-					template.RenderPage(log, w, r, "pages/login.html", http.StatusUnauthorized, template.PageMeta{
-						Title: "Login Page | Literary Lions",
-					}, data)
+					RenderPage(log, w, r, f, "pages/login.html", http.StatusUnauthorized, "Login Page | Literary Lions", data)
 					return
 				}
 				http.Error(w, "Internal Server Error", http.StatusInternalServerError)

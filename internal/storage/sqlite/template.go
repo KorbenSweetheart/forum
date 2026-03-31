@@ -16,14 +16,16 @@ const (
 					LIMIT {{.Limit}}{{end}};`)
 
 	INSERT_QUERY = (`INSERT INTO {{.Table}} ({{.Fields}})
-					VALUES ({{.Values}});`)
+					VALUES {{.Values}}{{if .Returning}} RETURNING {{.Returning}}{{end}};`)
 
 	UPDATE_QUERY = (`UPDATE {{.Table}}
-					SET {{.SetClause}}{{if .Where}}
-					WHERE {{.Where}}{{end}};`)
+					SET {{.Set}}{{if .Where}}
+					WHERE {{.Where}}{{end}}{{if .Returning}}
+					RETURNING {{.Returning}}{{end}};`)
 
 	DELETE_QUERY = (`DELETE FROM {{.Table}}{{if .Where}}
-					WHERE {{.Where}}{{end}};`)
+					WHERE {{.Where}}{{end}}{{if .Returning}}
+					RETURNING {{.Returning}}{{end}};`)
 )
 
 var selectTemplate = template.Must(template.New("select").Parse(SELECT_QUERY))
@@ -64,9 +66,10 @@ func (ctx *SelectContext) Render() (string, error) {
 }
 
 type InsertContext struct {
-	Table  string
-	Fields string
-	Values string
+	Table     string
+	Fields    string
+	Values    string
+	Returning string
 }
 
 func (ctx *InsertContext) Render() (string, error) {
@@ -79,9 +82,10 @@ func (ctx *InsertContext) Render() (string, error) {
 }
 
 type UpdateContext struct {
-	Table string
-	Set   string
-	Where string
+	Table     string
+	Set       string
+	Where     string
+	Returning string
 }
 
 func (ctx *UpdateContext) Render() (string, error) {
@@ -94,8 +98,9 @@ func (ctx *UpdateContext) Render() (string, error) {
 }
 
 type DeleteContext struct {
-	Table string
-	Where string
+	Table     string
+	Where     string
+	Returning string
 }
 
 func (ctx *DeleteContext) Render() (string, error) {

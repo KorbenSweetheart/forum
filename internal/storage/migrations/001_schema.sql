@@ -103,7 +103,40 @@ it''s about choosing joy and finding family wherever you make it.'
         3,
         'Recommend a new book to read',
         'recommend-a-new-book-to-read',
-        '"Hakuna Matata" Friends. I have read The Lion King book and The Jungle Book. Could you please recommend what to read next?'
+        '"Hakuna Matata" Friends. I have read The Lion King book and The Jungle Book. 
+        Could you please recommend what to read next?'
+    ),
+    (
+        4,
+        2,
+        'Welcome to the Pride Lands',
+        'welcome-to-the-pride-lands',
+        'Join the conversation about literature, legacy, and the "Circle of Life." 
+        We value deep analysis and respectful debate among all members of the pride.'
+    ),
+    (
+        5,
+        3,
+        'The Philosophy of Leadership',
+        'the-philosophy-of-leadership',
+        'Mufasa represents the archetype of the "Just King." 
+        How do modern literary protagonists measure up against his standards of duty and responsibility?'
+    ),
+    (
+        6,
+        1,
+        'The Rise of a King: The Early Years of Mufasa',
+        'the-rise-of-a-king-the-early-years-of-mufasa',
+        'A chronological look at the formative experiences that shaped the Pride Lands'' greatest ruler. 
+        This post examines his early training under Ahadi and the growing ideological rift with his brother, Taka.'
+    ),
+    (
+        7,
+        2,
+        'Hans Zimmer and the Sound of Africa',
+        'hans-zimmer-and-the-sound-of-africa',
+        'Analyzing the fusion of Western orchestral elements with Lebo M''s traditional choral arrangements. 
+        How did this specific soundscape redefine the standards for animated film scores?'
     );
 
 -- Categories
@@ -118,7 +151,10 @@ INSERT
 OR IGNORE INTO categories (id, "name", "slug")
 VALUES
     (1, 'General', 'general'),
-    (2, 'Movies', 'movies');
+    (2, 'Books', 'books'),
+    (3, 'Movies', 'movies'),
+    (4, 'Biographies', 'biographies'),
+    (5, 'Music', 'music');
 
 -- INSERT INTO categories (name, slug) VALUES ('Favourite characters', 'favourite-characters');
 -- Post categories
@@ -134,17 +170,38 @@ CREATE TABLE
 INSERT
 OR IGNORE INTO post_categories (post_id, category_id)
 VALUES
-    (1, 2);
+    (1, 3);
 
 INSERT
 OR IGNORE INTO post_categories (post_id, category_id)
 VALUES
-    (2, 2);
+    (2, 3);
 
 INSERT
 OR IGNORE INTO post_categories (post_id, category_id)
 VALUES
-    (3, 1);
+    (3, 2);
+
+INSERT
+OR IGNORE INTO post_categories (post_id, category_id)
+VALUES
+    (4, 1);
+
+INSERT
+OR IGNORE INTO post_categories (post_id, category_id)
+VALUES
+    (5, 1);
+
+INSERT
+OR IGNORE INTO post_categories (post_id, category_id)
+VALUES
+    (6, 4);
+
+INSERT
+OR IGNORE INTO post_categories (post_id, category_id)
+VALUES
+    (7, 5);
+
 
 -- Comments
 CREATE TABLE

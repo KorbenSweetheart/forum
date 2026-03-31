@@ -148,7 +148,7 @@ func (f *Forum) Login(ctx context.Context, email, pw string) (model.Session, err
 // Logout deletes the session from the storage.
 func (f *Forum) Logout(ctx context.Context, UUID string) error {
 	const op = "forum.Logout"
-	log := slog.With(slog.String("op", op))
+	log := f.log.With(slog.String("op", op))
 
 	log.Info("starting logout")
 
@@ -169,7 +169,7 @@ func (f *Forum) Logout(ctx context.Context, UUID string) error {
 // ValidateSession checks the session UUID and returns the UserID if the session is valid.
 func (f *Forum) ValidateSession(ctx context.Context, sessID string) (int64, string, error) {
 	const op = "forum.ValidateSession"
-	log := slog.With(slog.String("op", op))
+	log := f.log.With(slog.String("op", op))
 
 	// get session by UUID string
 	sess, err := f.storage.SessionByID(ctx, sessID)
@@ -248,25 +248,35 @@ func (f *Forum) GetPostFilter(r *http.Request) *model.PostFilter {
 	return filter
 }
 
-func (f *Forum) CreatePost(ctx context.Context, title string, body string, userId int64) (model.Post, error) {
+func (f *Forum) CreatePost(ctx context.Context, title string, body string, userId int64, categories []int64) (model.Post, error) {
 	const op = "forum.CreatePost"
-	log := slog.With(slog.String("op", op))
+	log := f.log.With(slog.String("op", op))
 
-	post := model.Post{
-		Title:  title,
-		Body:   body,
-		UserID: &userId,
-		Slug:   generateSlug(title),
+	log.Debug("creating post", "title", title, "body", body, "userId", userId, "categories", categories)
+
+	cats := make([]model.Category, 0, len(categories))
+	for _, catID := range categories {
+		cats = append(cats, model.Category{ID: catID})
 	}
 
-	log.Debug("creating post")
+	log.Debug("Shell categories built", "cats", cats)
+
+	post := model.Post{
+		Title:      title,
+		Body:       body,
+		UserID:     &userId,
+		Slug:       generateSlug(title),
+		Categories: &cats,
+	}
+
+	log.Debug("creating post", "post", post)
 
 	sp, err := f.storage.CreatePost(ctx, post)
 	if err != nil {
 		return model.Post{}, fmt.Errorf("failed to create post: %w", err)
 	}
 
-	log.Debug("post created successfully")
+	log.Debug("post created successfully", "post", sp)
 
 	return sp, nil
 }
@@ -287,11 +297,19 @@ func (f *Forum) DeletePost(ctx context.Context, id int64) error {
 	return nil
 }
 
-func (f *Forum) UpdatePost(ctx context.Context, id int64, title string, body string) (model.Post, error) {
+func (f *Forum) UpdatePost(ctx context.Context, id int64, title string, body string, categories []int64) (model.Post, error) {
 	post := model.Post{
 		ID:    &id,
 		Title: title,
+		Slug:  generateSlug(title),
 		Body:  body,
+	}
+	if len(categories) > 0 {
+		cats := make([]model.Category, 0, len(categories))
+		for _, catID := range categories {
+			cats = append(cats, model.Category{ID: catID})
+		}
+		post.Categories = &cats
 	}
 	up, err := f.storage.UpdatePost(ctx, post)
 	if err != nil {
@@ -302,14 +320,28 @@ func (f *Forum) UpdatePost(ctx context.Context, id int64, title string, body str
 
 func (f *Forum) ListPosts(ctx context.Context, filter *model.PostFilter) ([]model.Post, error) {
 	const op = "forum.ListPosts"
-	log := slog.With(slog.String("op", op))
+	log := f.log.With(slog.String("op", op))
 
 	posts, err := f.storage.ListPosts(ctx, filter)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get all posts: %w", err)
 	}
 
-	log.Debug("list of posts retrieved successfully")
+	log.Debug("list of posts retrieved successfully", slog.Int("num", len(posts)))
 
 	return posts, nil
+}
+
+func (f *Forum) ListCategories(ctx context.Context) ([]model.Category, error) {
+	const op = "forum.ListCategories"
+	log := f.log.With(slog.String("op", op))
+
+	categories, err := f.storage.ListCategories(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get all categories: %w", err)
+	}
+
+	log.Debug("list of categories retrieved successfully", slog.Int("num", len(categories)))
+
+	return categories, nil
 }

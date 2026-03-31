@@ -1,7 +1,9 @@
 {{define "content"}}
 <article class="post post-detail">
     <h1 class="post-title">{{.Post.Title}}</h1>
-    <p class="post-tag">Biographies</p>
+    {{range .Post.Categories}}
+    <p class="post-tag">{{.Name}}</p>
+    {{end}}
     <p class="post-body">{{.Post.Body}}</p>
     {{template "post-meta" .}}
 </article>
