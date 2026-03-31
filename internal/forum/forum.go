@@ -297,11 +297,19 @@ func (f *Forum) DeletePost(ctx context.Context, id int64) error {
 	return nil
 }
 
-func (f *Forum) UpdatePost(ctx context.Context, id int64, title string, body string) (model.Post, error) {
+func (f *Forum) UpdatePost(ctx context.Context, id int64, title string, body string, categories []int64) (model.Post, error) {
 	post := model.Post{
 		ID:    &id,
 		Title: title,
+		Slug:  generateSlug(title),
 		Body:  body,
+	}
+	if len(categories) > 0 {
+		cats := make([]model.Category, 0, len(categories))
+		for _, catID := range categories {
+			cats = append(cats, model.Category{ID: catID})
+		}
+		post.Categories = &cats
 	}
 	up, err := f.storage.UpdatePost(ctx, post)
 	if err != nil {

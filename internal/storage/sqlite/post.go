@@ -2,6 +2,7 @@ package sqlite
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"forum/internal/model"
 	"log/slog"
@@ -393,24 +394,71 @@ func (s *Storage) Retrieve(ctx context.Context, id *int64, slug *string, include
 }
 
 func (s *Storage) UpdatePost(ctx context.Context, post model.Post) (model.Post, error) {
+	logger := s.log.With("op", "Storage.UpdatePost")
+
 	if post.ID == nil {
 		return model.Post{}, fmt.Errorf("post ID is required for update")
 	}
 
-	update := UpdateContext{
-		Table: `"posts"`,
-		Set:   `"title" = ?, "slug" = ?, "body" = ?`,
-		Where: `"id" = ?`,
+	updateCtx := UpdateContext{
+		Table:     `"posts"`,
+		Set:       `"title" = ?, "slug" = ?, "body" = ?`,
+		Where:     `"id" = ?`,
+		Returning: `"title", "slug", "body"`,
 	}
 
-	query, err := update.Render()
+	updateQ, err := updateCtx.Render()
 	if err != nil {
 		return model.Post{}, fmt.Errorf("failed to render update query: %w", err)
 	}
 
-	_, err = s.db.ExecContext(ctx, query, post.Title, post.Slug, post.Body, *post.ID)
+	deleteCategoriesCtx := DeleteContext{
+		Table: `"post_categories"`,
+		Where: `"post_id" = ?`,
+	}
+	deleteCategoriesQ, err := deleteCategoriesCtx.Render()
 	if err != nil {
-		return model.Post{}, fmt.Errorf("failed to update post: %w", err)
+		return model.Post{}, fmt.Errorf("failed to render delete categories query: %w", err)
+	}
+
+	err = s.withTx(ctx, func(tx *sql.Tx) error {
+		data := tx.QueryRowContext(ctx, updateQ, post.Title, post.Slug, post.Body, *post.ID)
+		if err := data.Scan(&post.Title, &post.Slug, &post.Body); err != nil {
+			return fmt.Errorf("failed to scan updated post: %w", err)
+		}
+
+		result, err := tx.ExecContext(ctx, deleteCategoriesQ, *post.ID)
+		if err != nil {
+			return fmt.Errorf("failed to delete post categories: %w", err)
+		}
+
+		rowsAffected, err := result.RowsAffected()
+		logger.Debug("Removed categories from post", "postID", *post.ID, "rowsAffected", rowsAffected)
+
+		logger.Debug("Adding new categories", "postID", *post.ID, "categories", *post.Categories)
+		categories, err := s.AddCategoriesToPost(ctx, tx, *post.ID, post.Categories)
+		if err != nil {
+			return fmt.Errorf("failed to update post categories: %w", err)
+		}
+
+		logger.Debug("new categories", "categories", *categories)
+		post.Categories = categories
+		return nil
+	})
+	if err != nil {
+		return model.Post{}, err
+	}
+
+	// Always reload categories from DB after update
+	categoriesByPostID, err := s.listCategoriesByPostIDs(ctx, []int64{*post.ID})
+	if err != nil {
+		return model.Post{}, fmt.Errorf("failed to reload categories after update: %w", err)
+	}
+	emptyCategories := []model.Category{}
+	if cats, ok := categoriesByPostID[*post.ID]; ok {
+		post.Categories = &cats
+	} else {
+		post.Categories = &emptyCategories
 	}
 
 	return post, nil
@@ -608,7 +656,9 @@ func (s *Storage) ListCategories(ctx context.Context) ([]model.Category, error) 
 }
 
 func (s *Storage) AddCategoriesToPost(ctx context.Context, ex Executor, postID int64, categories *[]model.Category) (*[]model.Category, error) {
-	if len(*categories) == 0 {
+	logger := s.log.With("op", "Storage.AddCategoriesToPost")
+
+	if categories == nil || len(*categories) == 0 {
 		return nil, nil
 	}
 
@@ -633,15 +683,17 @@ func (s *Storage) AddCategoriesToPost(ctx context.Context, ex Executor, postID i
 		return nil, fmt.Errorf("failed to render insert query: %w", err)
 	}
 
-	inserted, err := ex.QueryContext(ctx, insertq, args...)
+	logger.Debug("Executing AddCategoriesToPost", "query", insertq, "args", args)
+	result, err := ex.ExecContext(ctx, insertq, args...)
 	if err != nil {
 		return nil, fmt.Errorf("failed to execute insert query: %w", err)
 	}
 
-	if inserted.Err() != nil {
-		return nil, fmt.Errorf("error iterating over inserted rows: %w", inserted.Err())
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return nil, fmt.Errorf("failed to get rows affected: %w", err)
 	}
-	inserted.Close()
+	logger.Debug("Added categories to post", "postID", postID, "rowsAffected", rowsAffected)
 
 	selectctx := SelectContext{
 		Fields: `"c"."id", "c"."name", "c"."slug"`,
@@ -655,6 +707,7 @@ func (s *Storage) AddCategoriesToPost(ctx context.Context, ex Executor, postID i
 		return nil, fmt.Errorf("failed to render select query: %w", err)
 	}
 
+	logger.Debug("Executing select query for post categories", "query", selectq, "postID", postID)
 	rows, err := ex.QueryContext(ctx, selectq, postID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to execute select query: %w", err)
@@ -673,6 +726,8 @@ func (s *Storage) AddCategoriesToPost(ctx context.Context, ex Executor, postID i
 
 		*categories = append(*categories, category)
 	}
+
+	logger.Debug("Fetched categories for post", "postID", postID, "categories", *categories)
 
 	return categories, nil
 }

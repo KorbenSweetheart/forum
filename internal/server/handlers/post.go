@@ -146,7 +146,16 @@ func HandlePostUpdatePost(log *slog.Logger, f *forum.Forum) http.Handler {
 
 		title, body := r.FormValue("title"), r.FormValue("body")
 
-		updatedPost, err := f.UpdatePost(r.Context(), *post.ID, title, body)
+		categories := []int64{}
+		for _, cat := range r.Form["category"] {
+			if id, err := strconv.Atoi(cat); err == nil {
+				categories = append(categories, int64(id))
+			} else {
+				log.Warn("invalid category ID submitted during post update", "categoryValue", cat, "error", err)
+			}
+		}
+
+		updatedPost, err := f.UpdatePost(r.Context(), *post.ID, title, body, categories)
 		if err != nil {
 			log.Error("failed to update post", "postID", post.ID, "error", err)
 			http.Error(w, "Failed to update post", http.StatusInternalServerError)

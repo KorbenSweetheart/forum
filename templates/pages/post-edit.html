@@ -1,5 +1,5 @@
 {{ define "content" }}
-<form method="POST" action="{{.AuthPrefix}}/{{.Post.Slug}}/edit">
+<form method="POST" action="/post/{{.Post.Slug}}/edit">
     {{ template "post-form" . }}
     <button type="submit">Update Post</button>
 </form>

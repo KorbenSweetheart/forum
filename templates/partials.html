@@ -60,10 +60,10 @@
         </ul>
         {{end}}
         <form method="GET" action="/?{{.Request.URL.RawQuery}}">
-            {{if index .Request.URL.Query "q"}}<input type="hidden" name="q" value="{{index .Request.URL.Query " q"
+            {{if index .Request.URL.Query "q"}}<input type="hidden" name="q" value="{{index .Request.URL.Query "q"
                 0}}">{{end}}
             {{if index .Request.URL.Query "category"}}<input type="hidden" name="category"
-                value="{{index .Request.URL.Query " category" 0}}">{{end}}
+                value="{{index .Request.URL.Query "category" 0}}">{{end}}
             <h3>Filters:</h3>
             <ul>
                 <li><button type="submit" name="posts" value="all">All</button></li>
@@ -72,9 +72,9 @@
             </ul>
         </form>
         <form method="GET" action="/?{{.Request.URL.RawQuery}}">{{if index .Request.URL.Query "q"}}
-            <input type="hidden" name="q" value="{{index .Request.URL.Query " q" 0}}">{{end}}
+            <input type="hidden" name="q" value="{{index .Request.URL.Query "q" 0}}">{{end}}
             {{if index .Request.URL.Query "posts"}}
-            <input type="hidden" name="posts" value="{{index .Request.URL.Query " posts" 0}}">{{end}}
+            <input type="hidden" name="posts" value="{{index .Request.URL.Query "posts" 0}}">{{end}}
             <h3>Categories:</h3>
             <ul>
                 {{range .Categories}}
