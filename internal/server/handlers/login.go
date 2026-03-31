@@ -33,9 +33,7 @@ func HandleLogin(log *slog.Logger, f *forum.Forum) http.Handler {
 				"NextURL": nextURL,
 			}
 
-			RenderPage(log, w, r, f, "pages/login.html", http.StatusOK, PageMeta{
-				Title: "Login Page | Literary Lions",
-			}, data)
+			RenderPage(log, w, r, f, "pages/login.html", http.StatusOK, "Login Page | Literary Lions", data)
 			return
 		case http.MethodPost:
 			_, ok := middleware.GetUser(r.Context())
@@ -55,9 +53,7 @@ func HandleLogin(log *slog.Logger, f *forum.Forum) http.Handler {
 
 					log.Debug("login failed: invalid credentials", slog.String("email", email), slog.String("password", pw), sl.Err(err))
 
-					RenderPage(log, w, r, f, "pages/login.html", http.StatusUnauthorized, PageMeta{
-						Title: "Login Page | Literary Lions",
-					}, data)
+					RenderPage(log, w, r, f, "pages/login.html", http.StatusUnauthorized, "Login Page | Literary Lions", data)
 					return
 				}
 				http.Error(w, "Internal Server Error", http.StatusInternalServerError)

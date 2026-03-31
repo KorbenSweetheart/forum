@@ -16,7 +16,7 @@ const (
 					LIMIT {{.Limit}}{{end}};`)
 
 	INSERT_QUERY = (`INSERT INTO {{.Table}} ({{.Fields}})
-					VALUES ({{.Values}});`)
+					VALUES {{.Values}}{{if .Returning}} RETURNING {{.Returning}}{{end}};`)
 
 	UPDATE_QUERY = (`UPDATE {{.Table}}
 					SET {{.Set}}{{if .Where}}
@@ -64,9 +64,10 @@ func (ctx *SelectContext) Render() (string, error) {
 }
 
 type InsertContext struct {
-	Table  string
-	Fields string
-	Values string
+	Table     string
+	Fields    string
+	Values    string
+	Returning string
 }
 
 func (ctx *InsertContext) Render() (string, error) {

@@ -1,18 +1,11 @@
 {{define "content"}}
 <article class="post post-detail">
     <h1 class="post-title">{{.Post.Title}}</h1>
-    {{with .Post.Categories}}
-        {{range .}}
+    {{range .Post.Categories}}
     <p class="post-tag">{{.Name}}</p>
-        {{end}}
     {{end}}
     <p class="post-body">{{.Post.Body}}</p>
-
-    {{if .CanEdit}}
-    <p><a href="{{.AuthPrefix}}/{{.Post.Slug}}/edit">Edit post</a></p>
-    {{end}}
-    
-    {{template "post-meta" .Post}}
+    {{template "post-meta" .}}
 </article>
 
 <section class="comments">

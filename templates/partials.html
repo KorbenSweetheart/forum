@@ -1,19 +1,30 @@
 {{define "post-meta"}}
 <div class="post-meta">
+    {{ with .Post}}
     <span class="post-pill">🧑🏼 {{if .Author}}{{.Author.Username}}{{else}}Unknown{{end}}</span>
 
-    <span class="post-pill">
+    <div class="post-pill">
         <form method="POST" action="/posts/{{.Slug}}/like" style="display:inline;">
-            <button type="submit" class="like">{{template "thumbs-up"}} {{if .ReactionSummary}}{{.Likes}}{{else}}0{{end}}</button>
+            <button type="submit" class="like">
+                {{template "thumbs-up"}}{{if .ReactionSummary}}{{.Likes}}{{else}}0{{end}}
+            </button>
         </form>
 
         <form method="POST" action="/posts/{{.Slug}}/dislike" style="display:inline;">
-            <button type="submit" class="dislike">{{template "thumbs-down"}} {{if .ReactionSummary}}{{.Dislikes}}{{else}}0{{end}}</button>
+            <button type="submit" class="dislike">{{template "thumbs-down"}} {{if
+                .ReactionSummary}}{{.Dislikes}}{{else}}0{{end}}</button>
         </form>
 
         <button type="submit" class="view">{{template "eye"}} {{if .ReactionSummary}}{{.Views}}{{else}}0{{end}}</button>
-        <button type="submit" class="comicon">{{template "message-square"}} {{if .ReactionSummary}}{{.CommentsCount}}{{else}}0{{end}}</button>
-    </span>
+        <button type="submit" class="comicon">
+            {{template "message-square"}}{{if .ReactionSummary}}{{.CommentsCount}}{{else}}0{{end}}
+        </button>
+    </div>
+    {{end}}{{ if .CanEdit }}
+    <div class="post-pill">
+        <a href="/post/{{.Post.Slug}}/edit">Edit post</a>
+    </div>
+    {{ end }}
 </div>
 {{end}}
 
@@ -24,31 +35,35 @@
 
     <span class="post-pill">
         <form method="POST" action="/comments/{{.ID}}/like" style="display:inline;">
-            <button type="submit" class="like">{{template "thumbs-up"}} {{if .ReactionSummary}}{{.Likes}}{{else}}0{{end}}</button>
+            <button type="submit" class="like">{{template "thumbs-up"}} {{if
+                .ReactionSummary}}{{.Likes}}{{else}}0{{end}}</button>
         </form>
 
         <form method="POST" action="/comments/{{.ID}}/dislike" style="display:inline;">
-            <button type="submit" class="dislike">{{template "thumbs-down"}} {{if .ReactionSummary}}{{.Dislikes}}{{else}}0{{end}}</button>
+            <button type="submit" class="dislike">{{template "thumbs-down"}} {{if
+                .ReactionSummary}}{{.Dislikes}}{{else}}0{{end}}</button>
         </form>
 
         <button type="submit" class="view">{{template "eye"}} {{if .ReactionSummary}}{{.Views}}{{else}}0{{end}}</button>
-        <button type="submit" class="comicon">{{template "message-square"}} {{if .Comments}}{{len .Comments}}{{else}}0{{end}}</button>
+        <button type="submit" class="comicon">{{template "message-square"}} {{if .Comments}}{{len
+            .Comments}}{{else}}0{{end}}</button>
     </span>
 </div>
 {{end}}
-
 
 {{ define "sidebar" }}
 <nav class="forum-side-nav" aria-label="Forum filters">
     <aside class="forum-sidebar">
         {{if .IsAuthenticated}}
         <ul>
-            <li><a href="{{.AuthPrefix}}/new-post">Create post</a></li>
+            <li><a href="/post/new">Create post</a></li>
         </ul>
         {{end}}
         <form method="GET" action="/?{{.Request.URL.RawQuery}}">
-            {{if index .Request.URL.Query "q"}}<input type="hidden" name="q" value="{{index .Request.URL.Query "q" 0}}">{{end}}
-            {{if index .Request.URL.Query "category"}}<input type="hidden" name="category" value="{{index .Request.URL.Query "category" 0}}">{{end}}
+            {{if index .Request.URL.Query "q"}}<input type="hidden" name="q" value="{{index .Request.URL.Query " q"
+                0}}">{{end}}
+            {{if index .Request.URL.Query "category"}}<input type="hidden" name="category"
+                value="{{index .Request.URL.Query " category" 0}}">{{end}}
             <h3>Filters:</h3>
             <ul>
                 <li><button type="submit" name="posts" value="all">All</button></li>
@@ -56,9 +71,10 @@
                 <li><button type="submit" name="posts" value="liked">Liked</button></li>
             </ul>
         </form>
-        <form method="GET" action="/?{{.Request.URL.RawQuery}}">
-            {{if index .Request.URL.Query "q"}}<input type="hidden" name="q" value="{{index .Request.URL.Query "q" 0}}">{{end}}
-            {{if index .Request.URL.Query "posts"}}<input type="hidden" name="posts" value="{{index .Request.URL.Query "posts" 0}}">{{end}}
+        <form method="GET" action="/?{{.Request.URL.RawQuery}}">{{if index .Request.URL.Query "q"}}
+            <input type="hidden" name="q" value="{{index .Request.URL.Query " q" 0}}">{{end}}
+            {{if index .Request.URL.Query "posts"}}
+            <input type="hidden" name="posts" value="{{index .Request.URL.Query " posts" 0}}">{{end}}
             <h3>Categories:</h3>
             <ul>
                 {{range .Categories}}
@@ -68,4 +84,22 @@
         </form>
     </aside>
 </nav>
+{{ end }}
+
+{{ define "post-form" }}
+<label for="title">Title</label>
+<input type="text" id="title" name="title" required{{if .Post.Title}} value="{{.Post.Title}}"{{end}}>
+
+
+<label for="body">Body</label>
+<textarea id="body" name="body" rows="16" required>{{if .Post.Body}}{{.Post.Body}}{{end}}</textarea>
+
+<label for="category">Category:</label>
+<select name="category" id="category" multiple>
+    {{ $PostCategories := .Post.Categories }}
+    {{range .Categories}}
+    {{ $ := .}}
+    <option id="category_id_{{.ID}}" value="{{.ID}}" {{range $PostCategories}}{{if eq .ID $.ID}} selected{{break}}{{end}}{{end}}>{{.Name}}</option>
+    {{end}}
+</select>
 {{ end }}

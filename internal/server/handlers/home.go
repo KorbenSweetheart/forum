@@ -23,10 +23,7 @@ func HandleHome(log *slog.Logger, f *forum.Forum) http.Handler {
 		)
 
 		if _, ok := middleware.GetUser(r.Context()); !ok {
-			RenderPage(log, w, r, f, "pages/cover.html", http.StatusOK, PageMeta{
-				Title:   "Welcome Back | Literary Lions",
-				Heading: "Welcome back to the Literary Lions Forum",
-			}, nil)
+			RenderPage(log, w, r, f, "pages/cover.html", http.StatusOK, "Welcome Back | Literary Lions", nil)
 			return
 		}
 
@@ -49,9 +46,6 @@ func HandleHome(log *slog.Logger, f *forum.Forum) http.Handler {
 			"Posts": postItems,
 		}
 
-		RenderPage(log, w, r, f, "pages/post-list.html", http.StatusOK, PageMeta{
-			Title:   "Home Page | Literary Lions",
-			Heading: "Welcome to the Literary Lions Forum",
-		}, data)
+		RenderPage(log, w, r, f, "pages/post-list.html", http.StatusOK, "Home Page | Literary Lions", data)
 	})
 }

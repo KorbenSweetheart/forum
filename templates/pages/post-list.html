@@ -5,17 +5,10 @@
     <a href="/post/{{.Slug}}" class="post-card-link">
         <h1 class="post-title">{{.Title}}</h1>
     </a>
-    {{with .Categories}}
-        {{range .}}
+    {{range .Categories}}
     <p class="post-tag">{{.Name}}</p>
-        {{end}}
     {{end}}
-    <p class="post-body">{{.Body}}</p>
-
-    {{if .CanEdit}}
-    <p><a href="{{$root.AuthPrefix}}/{{.Slug}}/edit">Edit post</a></p>
-    {{end}}
-    
+    <p class="post-body">{{.Body}}</p>    
     {{template "post-meta" .}}
 </article>
 {{end}}

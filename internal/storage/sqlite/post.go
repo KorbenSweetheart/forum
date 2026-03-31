@@ -325,9 +325,15 @@ func (s *Storage) CreatePost(ctx context.Context, post model.Post) (model.Post, 
 	}
 
 	insert := InsertContext{
-		Table:  `"posts"`,
-		Fields: `"author_id", "title", "slug", "body"`,
-		Values: `?, ?, ?, ?`,
+		Table:     `"posts"`,
+		Fields:    `"author_id", "title", "slug", "body"`,
+		Values:    `(?, ?, ?, ?)`,
+		Returning: `"id", "author_id", "title", "slug", "body"`,
+	}
+
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return model.Post{}, fmt.Errorf("failed to begin transaction: %w", err)
 	}
 
 	query, err := insert.Render()
@@ -335,18 +341,37 @@ func (s *Storage) CreatePost(ctx context.Context, post model.Post) (model.Post, 
 		return model.Post{}, fmt.Errorf("failed to render insert query: %w", err)
 	}
 
-	result, err := s.db.ExecContext(ctx, query, *post.UserID, post.Title, post.Slug, post.Body)
-	if err != nil {
-		return model.Post{}, fmt.Errorf("failed to insert post: %w", err)
+	defer func() {
+		if err != nil {
+			if rbErr := tx.Rollback(); rbErr != nil {
+				s.log.Error("failed to rollback transaction", "error", rbErr)
+			}
+			s.log.Debug("transaction rolled back due to error", "error", err)
+		} else {
+			if cmErr := tx.Commit(); cmErr != nil {
+				s.log.Error("failed to commit transaction", "error", cmErr)
+			}
+			s.log.Debug("transaction committed successfully")
+		}
+	}()
+
+	s.log.Debug("executing CreatePost", "query", query, "args", []any{*post.UserID, post.Title, post.Slug, post.Body})
+	row := tx.QueryRowContext(ctx, query, *post.UserID, post.Title, post.Slug, post.Body)
+
+	s.log.Debug("post inserted, scanning result")
+	if err := row.Scan(&post.ID, &post.UserID, &post.Title, &post.Slug, &post.Body); err != nil {
+		return model.Post{}, fmt.Errorf("failed to scan inserted post: %w", err)
 	}
 
-	id, err := result.LastInsertId()
-	if err != nil {
-		return model.Post{}, fmt.Errorf("failed to get last insert id: %w", err)
-	}
+	s.log.Debug("inserted post scanned successfully, inserting categories", "post", post)
 
-	post.ID = &id
-	return post, nil
+	categories, err := s.AddCategoriesToPost(ctx, tx, *post.ID, post.Categories)
+	if err != nil {
+		return model.Post{}, fmt.Errorf("failed to add categories to post: %w", err)
+	}
+	post.Categories = categories
+
+	return post, nil // There is still a chance that the transaction will fail to commit!
 }
 
 func (s *Storage) Retrieve(ctx context.Context, id *int64, slug *string, includeRelated *bool) (model.Post, error) {
@@ -577,6 +602,76 @@ func (s *Storage) ListCategories(ctx context.Context) ([]model.Category, error) 
 
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("error iterating over post rows: %w", err)
+	}
+
+	return categories, nil
+}
+
+func (s *Storage) AddCategoriesToPost(ctx context.Context, ex Executor, postID int64, categories *[]model.Category) (*[]model.Category, error) {
+	if len(*categories) == 0 {
+		return nil, nil
+	}
+
+	values := make([]string, len(*categories))
+	args := make([]any, len(*categories)*2)
+
+	for i, category := range *categories {
+		values[i] = "(?, ?)"
+		args[i*2] = postID
+		args[i*2+1] = category.ID
+	}
+
+	insertctx := InsertContext{
+		Table:     `"post_categories"`,
+		Fields:    `"post_id", "category_id"`,
+		Values:    strings.Join(values, ", "),
+		Returning: "post_id, category_id",
+	}
+
+	insertq, err := insertctx.Render()
+	if err != nil {
+		return nil, fmt.Errorf("failed to render insert query: %w", err)
+	}
+
+	inserted, err := ex.QueryContext(ctx, insertq, args...)
+	if err != nil {
+		return nil, fmt.Errorf("failed to execute insert query: %w", err)
+	}
+
+	if inserted.Err() != nil {
+		return nil, fmt.Errorf("error iterating over inserted rows: %w", inserted.Err())
+	}
+	inserted.Close()
+
+	selectctx := SelectContext{
+		Fields: `"c"."id", "c"."name", "c"."slug"`,
+		Table:  `"categories" "c"`,
+		Joins:  `JOIN "post_categories" "pc" ON "pc"."category_id" = "c"."id"`,
+		Where:  `pc.post_id = ?`,
+	}
+
+	selectq, err := selectctx.Render()
+	if err != nil {
+		return nil, fmt.Errorf("failed to render select query: %w", err)
+	}
+
+	rows, err := ex.QueryContext(ctx, selectq, postID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to execute select query: %w", err)
+	}
+	defer rows.Close()
+
+	*categories = make([]model.Category, 0, len(*categories))
+
+	for rows.Next() {
+		var category model.Category
+		scanTargets := []any{&category.ID, &category.Name, &category.Slug}
+
+		if err := rows.Scan(scanTargets...); err != nil {
+			return nil, fmt.Errorf("failed to scan inserted category row: %w", err)
+		}
+
+		*categories = append(*categories, category)
 	}
 
 	return categories, nil

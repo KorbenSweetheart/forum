@@ -6,6 +6,7 @@ import (
 	"forum/internal/utils"
 	"log/slog"
 	"net/http"
+	"strconv"
 )
 
 func HandleGetPost(log *slog.Logger, f *forum.Forum) http.Handler {
@@ -23,9 +24,7 @@ func HandleGetPost(log *slog.Logger, f *forum.Forum) http.Handler {
 		if err != nil {
 			log.Error("failed to get post by slug", "slug", slug, "error", err)
 			data["Message"] = "We don't seem to have the post you're looking for."
-			RenderPage(log, w, r, f, "pages/404.html", http.StatusNotFound, PageMeta{
-				Title: "Not Found | Literary Lions",
-			}, data)
+			RenderPage(log, w, r, f, "pages/404.html", http.StatusNotFound, "Not Found | Literary Lions", data)
 			return
 		}
 
@@ -33,51 +32,63 @@ func HandleGetPost(log *slog.Logger, f *forum.Forum) http.Handler {
 		authUser, isAuthenticated := middleware.GetUser(r.Context())
 		data["CanEdit"] = canEditPost(post.UserID, isAuthenticated, authUser.UserID)
 
-		RenderPage(log, w, r, f, "pages/post.html", http.StatusOK, PageMeta{
-			Title: post.Title + " | Literary Lions",
-		}, data)
+		RenderPage(log, w, r, f, "pages/post-detail.html", http.StatusOK, post.Title+" | Literary Lions", data)
 	})
 }
 
-func HandleCreatePost(log *slog.Logger, f *forum.Forum) http.Handler {
+func HandleGetNewPost(log *slog.Logger, f *forum.Forum) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		const op = "handlers.HandleCreatePost"
+		const op = "handlers.HandleGetNewPost"
+
+		log := log.With(
+			slog.String("op", op),
+		)
+
+		data := map[string]any{}
+
+		RenderPage(log, w, r, f, "pages/post-create.html", http.StatusOK, "Create Post | Literary Lions", data)
+	})
+
+}
+
+func HandleCreateNewPost(log *slog.Logger, f *forum.Forum) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const op = "handlers.HandleCreateNewPost"
 
 		log := log.With(
 			slog.String("op", op),
 		)
 
 		user, _ := middleware.GetUser(r.Context())
-		data := map[string]any{}
 
-		switch r.Method {
-		case http.MethodGet:
-			RenderPage(log, w, r, f, "pages/post-create.html", http.StatusOK, PageMeta{
-				Title: "Create Post | Literary Lions",
-			}, data)
-			return
-		case http.MethodPost:
-			title, body := r.FormValue("title"), r.FormValue("body")
+		title, body := r.FormValue("title"), r.FormValue("body")
+		log.Debug("Handling new post", "title", title, "body", body)
 
-			post, err := f.CreatePost(r.Context(), title, body, user.UserID)
-			if err != nil {
-				log.Error("failed to create post", "error", err)
-				http.Error(w, "Failed to create post", http.StatusInternalServerError) // TODO: Better error handling and user feedback
-				return
+		categories := []int64{}
+		for _, cat := range r.Form["category"] {
+			if id, err := strconv.Atoi(cat); err == nil {
+				categories = append(categories, int64(id))
+			} else {
+				log.Warn("invalid category ID submitted", "categoryValue", cat, "error", err)
 			}
+		}
 
-			http.Redirect(w, r, "/post/"+post.Slug, http.StatusSeeOther)
-		default:
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		log.Debug("Post has categories assigned", "categories", categories)
+
+		post, err := f.CreatePost(r.Context(), title, body, user.UserID, categories)
+		if err != nil {
+			log.Error("failed to create post", "error", err)
+			http.Error(w, "Failed to create post", http.StatusInternalServerError) // TODO: Better error handling and user feedback
 			return
 		}
 
+		http.Redirect(w, r, "/post/"+post.Slug, http.StatusSeeOther)
 	})
 }
 
-func HandleUpdatePost(log *slog.Logger, f *forum.Forum) http.Handler {
+func HandleGetUpdatePost(log *slog.Logger, f *forum.Forum) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		const op = "handlers.HandleUpdatePost"
+		const op = "handlers.HandleGetUpdatePost"
 
 		log := log.With(
 			slog.String("op", op),
@@ -104,26 +115,44 @@ func HandleUpdatePost(log *slog.Logger, f *forum.Forum) http.Handler {
 
 		log.Debug("Handling update post", slog.Any("post", post))
 
-		switch r.Method {
-		case http.MethodGet:
-			RenderPage(log, w, r, f, "pages/post-edit.html", http.StatusOK, PageMeta{
-				Title: "Edit Post | Literary Lions",
-			}, data)
-			return
-		case http.MethodPost:
-			title, body := r.FormValue("title"), r.FormValue("body")
+		RenderPage(log, w, r, f, "pages/post-edit.html", http.StatusOK, "Edit Post | Literary Lions", data)
+	})
+}
 
-			updatedPost, err := f.UpdatePost(r.Context(), *post.ID, title, body)
-			if err != nil {
-				log.Error("failed to update post", "postID", post.ID, "error", err)
-				http.Error(w, "Failed to update post", http.StatusInternalServerError) // TODO: Better error handling and user feedback
-				return
-			}
+func HandlePostUpdatePost(log *slog.Logger, f *forum.Forum) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const op = "handlers.HandlePostUpdatePost"
 
-			http.Redirect(w, r, "/post/"+updatedPost.Slug, http.StatusSeeOther)
-		default:
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		log := log.With(
+			slog.String("op", op),
+		)
+
+		postSlug := r.PathValue("slug")
+		post, err := f.RetrievePost(r.Context(), nil, &postSlug, utils.Ptr(true))
+		if err != nil {
+			log.Error("failed to get post by slug for update", "slug", postSlug, "error", err)
+			http.Error(w, "Post not found", http.StatusNotFound)
 			return
 		}
+
+		user, isAuthenticated := middleware.GetUser(r.Context())
+		if !canEditPost(post.UserID, isAuthenticated, user.UserID) {
+			log.Warn("user attempted to update a post they don't own", "userID", user.UserID, "postID", post.ID)
+			http.Error(w, "You don't have permission to edit this post", http.StatusForbidden)
+			return
+		}
+
+		log.Debug("Handling update post", slog.Any("post", post))
+
+		title, body := r.FormValue("title"), r.FormValue("body")
+
+		updatedPost, err := f.UpdatePost(r.Context(), *post.ID, title, body)
+		if err != nil {
+			log.Error("failed to update post", "postID", post.ID, "error", err)
+			http.Error(w, "Failed to update post", http.StatusInternalServerError)
+			return
+		}
+
+		http.Redirect(w, r, "/post/"+updatedPost.Slug, http.StatusSeeOther)
 	})
 }

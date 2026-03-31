@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"bytes"
-	"forum/config"
 	"forum/internal/forum"
 	"forum/internal/server/middleware"
 	"forum/internal/template"
@@ -10,11 +9,6 @@ import (
 	"maps"
 	"net/http"
 )
-
-type PageMeta struct {
-	Title   string
-	Heading string
-}
 
 func Render(log *slog.Logger, w http.ResponseWriter, tmplName string, statusCode int, data any) {
 	tmpl, err := template.GetTemplate(tmplName)
@@ -38,11 +32,9 @@ func Render(log *slog.Logger, w http.ResponseWriter, tmplName string, statusCode
 	buf.WriteTo(w)
 }
 
-func commonData(r *http.Request, f *forum.Forum, meta PageMeta) map[string]any {
+func commonData(r *http.Request, f *forum.Forum, title string) map[string]any {
 	data := map[string]any{
-		"Title":           meta.Title,
-		"Heading":         meta.Heading,
-		"AuthPrefix":      config.AuthPrefix,
+		"Title":           title,
 		"Request":         r,
 		"IsAuthenticated": false,
 	}
@@ -63,8 +55,8 @@ func commonData(r *http.Request, f *forum.Forum, meta PageMeta) map[string]any {
 	return data
 }
 
-func RenderPage(log *slog.Logger, w http.ResponseWriter, r *http.Request, f *forum.Forum, tmplName string, statusCode int, meta PageMeta, pageData map[string]any) {
-	data := commonData(r, f, meta)
+func RenderPage(log *slog.Logger, w http.ResponseWriter, r *http.Request, f *forum.Forum, tmplName string, statusCode int, title string, pageData map[string]any) {
+	data := commonData(r, f, title)
 	maps.Copy(data, pageData)
 
 	Render(log, w, tmplName, statusCode, data)

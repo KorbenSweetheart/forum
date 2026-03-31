@@ -26,9 +26,7 @@ func HandleRegister(log *slog.Logger, f *forum.Forum) http.Handler {
 				return
 			}
 
-			RenderPage(log, w, r, f, "pages/register.html", http.StatusOK, PageMeta{
-				Title: "Register Page | Literary Lions",
-			}, nil)
+			RenderPage(log, w, r, f, "pages/register.html", http.StatusOK, "Register Page | Literary Lions", nil)
 			return
 		case http.MethodPost:
 			_, ok := middleware.GetUser(r.Context())
@@ -64,16 +62,13 @@ func HandleRegister(log *slog.Logger, f *forum.Forum) http.Handler {
 					errMessages["Email"] = "An account with this email already exists."
 				}
 
-				// TODO: add to map created above, not new one.
 				data := map[string]any{
 					"SubmittedEmail":    email,
 					"SubmittedUsername": username,
 					"Errors":            errMessages,
 				}
 
-				RenderPage(log, w, r, f, "pages/register.html", http.StatusBadRequest, PageMeta{
-					Title: "Register Page | Literary Lions",
-				}, data)
+				RenderPage(log, w, r, f, "pages/register.html", http.StatusBadRequest, "Register Page | Literary Lions", data)
 				return
 			}
 
