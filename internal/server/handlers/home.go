@@ -22,9 +22,11 @@ func HandleHome(log *slog.Logger, f *forum.Forum) http.Handler {
 			slog.String("op", op),
 		)
 
-		if _, ok := middleware.GetUser(r.Context()); !ok {
-			RenderPage(log, w, r, f, "pages/cover.html", http.StatusOK, "Welcome Back | Literary Lions", nil)
-			return
+		if _, isAuthenticated := middleware.GetUser(r.Context()); !isAuthenticated {
+			if _, err := r.Cookie("cover-seen"); err != nil {
+				http.Redirect(w, r, "/cover", http.StatusSeeOther)
+				return
+			}
 		}
 
 		filter := f.GetPostFilter(r)
