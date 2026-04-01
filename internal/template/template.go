@@ -11,8 +11,20 @@ var (
 	tmplMu sync.RWMutex
 )
 
+func derefInt64(v *int64) int64 {
+	if v == nil {
+		return 0
+	}
+
+	return *v
+}
+
 func parseTemplate(tmplName string) (*template.Template, error) {
-	return template.ParseFiles(
+	t := template.New("layout").Funcs(template.FuncMap{
+		"derefInt64": derefInt64,
+	})
+
+	return t.ParseFiles(
 		"./templates/layout.html",
 		"./templates/icons.html",
 		"./templates/partials.html",

@@ -10,19 +10,38 @@
 
 <section class="comments">
     <h2 class="section-label">Comments</h2>
-    {{range .Post.Comments}}
-    <article class="comment" id="comment-{{.ID}}">
-        <p class="comment-body">{{.Body}}</p>
-        {{template "comment-meta" .}}
+    {{range $parent := .Post.Comments}}
+    {{if not $parent.ParentCommentID}}
+    <article class="comment" id="comment-{{$parent.ID}}">
+        <p class="comment-body">{{$parent.Body}}</p>
+        {{template "comment-meta" $parent}}
+        {{if $.IsAuthenticated}}
+        <p><a href="/post/{{$.Post.Slug}}/comment/{{$parent.ID}}#comment-compose">Reply</a></p>
+        {{end}}
+
+        {{$parentID := derefInt64 $parent.ID}}
+        {{range $.Post.Comments}}
+        {{if and .ParentCommentID (eq (derefInt64 .ParentCommentID) $parentID)}}
+        <article class="comment reply" id="comment-{{.ID}}">
+            <p class="comment-body">{{.Body}}</p>
+            {{template "comment-meta" .}}
+        </article>
+        {{end}}
+        {{end}}
     </article>
+    {{end}}
     {{else}}
     <p class="empty-state">No comments yet.</p>
     {{end}}
 </section>
 
 
-<section class="comment-compose">
+<section class="comment-compose" id="comment-compose">
     <h2 class="section-label section-label-alt">Leave a comment</h2>
+    {{if .ReplyToCommentBody}}
+    <p><strong>Replying to:</strong> {{.ReplyToCommentBody}}</p>
+    <p><a href="/post/{{.Post.Slug}}#comment-compose">Cancel reply</a></p>
+    {{end}}
     <form class="comment-form" method="POST" action="/post/{{.Post.Slug}}/comment">
         {{template "comment-form" .}}
         <button type="submit">Post comment</button>

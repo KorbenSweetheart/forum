@@ -18,6 +18,12 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+var (
+	ErrCommentDepth     = errors.New("cannot reply to a depth-2 comment")
+	ErrCommentParent    = errors.New("invalid parent comment")
+	ErrNotCommentAuthor = errors.New("user is not the author of the comment")
+)
+
 var usernameRegex = regexp.MustCompile(`^[a-zA-Z0-9_-]{3,32}$`)
 
 type Forum struct {
@@ -350,7 +356,23 @@ func (f *Forum) AddComment(ctx context.Context, postId int64, authorId int64, pa
 	const op = "forum.AddComment"
 	log := f.log.With(slog.String("op", op))
 
-	log.Debug("adding comment", "postId", postId, "parentCommentId", parentCommentId, "body", body)
+	// Validate parent comment (if any)
+	if parentCommentId != nil {
+		parent, err := f.storage.GetCommentByID(ctx, *parentCommentId)
+		if err != nil {
+			log.Debug("parent comment not found", slog.Any("error", err))
+			return model.Comment{}, ErrCommentParent
+		}
+		if parent.PostID == nil || *parent.PostID != postId {
+			log.Debug("parent comment not on same post")
+			return model.Comment{}, ErrCommentParent
+		}
+		// Check depth: if parent is a reply (has parent), this is depth-3
+		if parent.ParentCommentID != nil {
+			log.Debug("attempt to reply to depth-2 comment")
+			return model.Comment{}, ErrCommentDepth
+		}
+	}
 
 	comment, err := f.storage.AddComment(postId, authorId, parentCommentId, body)
 	if err != nil {
@@ -361,13 +383,21 @@ func (f *Forum) AddComment(ctx context.Context, postId int64, authorId int64, pa
 	return comment, nil
 }
 
-func (f *Forum) RemoveComment(ctx context.Context, commentId int64) error {
+func (f *Forum) RemoveComment(ctx context.Context, commentId int64, userId int64) error {
 	const op = "forum.RemoveComment"
 	log := f.log.With(slog.String("op", op))
 
 	log.Debug("removing comment", "commentId", commentId)
 
-	err := f.storage.RemoveComment(ctx, commentId)
+	comment, err := f.storage.GetCommentByID(ctx, commentId)
+	if err != nil {
+		return fmt.Errorf("failed to get comment: %w", err)
+	}
+	if comment.AuthorID == nil || *comment.AuthorID != userId {
+		return ErrNotCommentAuthor
+	}
+
+	err = f.storage.RemoveComment(ctx, commentId)
 	if err != nil {
 		return fmt.Errorf("failed to remove comment: %w", err)
 	}

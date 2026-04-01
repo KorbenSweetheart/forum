@@ -6,6 +6,22 @@ import (
 	"log/slog"
 )
 
+// GetCommentByID fetches a comment by its ID.
+func (s *Storage) GetCommentByID(ctx context.Context, commentId int64) (model.Comment, error) {
+	const op = "sqlite.Storage.GetCommentByID"
+
+	s.log.Debug("fetching comment by id", slog.String("op", op), slog.Int64("commentId", commentId))
+
+	row := s.db.QueryRowContext(ctx, `SELECT id, post_id, author_id, parent_comment_id, body, created_at FROM comments WHERE id = ?`, commentId)
+	var c model.Comment
+	err := row.Scan(&c.ID, &c.PostID, &c.AuthorID, &c.ParentCommentID, &c.Body, &c.CreatedAt)
+	if err != nil {
+		return model.Comment{}, err
+	}
+
+	return c, nil
+}
+
 func (s *Storage) AddComment(postId int64, authorId int64, parentCommentId *int64, body string) (model.Comment, error) {
 	const op = "sqlite.Storage.AddComment"
 

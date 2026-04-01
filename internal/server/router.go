@@ -40,6 +40,7 @@ func (r *Router) Handler() http.Handler {
 	mux.Handle("GET /post/new", authenticated(handlers.HandleGetNewPost(r.log, r.f)))
 	mux.Handle("POST /post/new", authenticated(handlers.HandleCreateNewPost(r.log, r.f)))
 	mux.Handle("GET /post/{slug}/edit", authenticated(handlers.HandleGetUpdatePost(r.log, r.f)))
+	mux.Handle("GET /post/{slug}/comment/{commentID}", authenticated(handlers.HandleGetPostReply(r.log, r.f)))
 	mux.Handle("POST /post/{slug}/edit", authenticated(handlers.HandlePostUpdatePost(r.log, r.f)))
 	mux.Handle("POST /post/{slug}/comment", authenticated(handlers.HandleComment(r.log, r.f)))
 	mux.Handle("DELETE /comment/{id}", authenticated(handlers.HandleDeleteComment(r.log, r.f)))

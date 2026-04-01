@@ -1,12 +1,14 @@
 package handlers
 
 import (
+	"errors"
 	"fmt"
 	"forum/internal/forum"
 	"forum/internal/server/middleware"
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 )
 
 func HandleComment(log *slog.Logger, f *forum.Forum) http.Handler {
@@ -29,10 +31,14 @@ func HandleComment(log *slog.Logger, f *forum.Forum) http.Handler {
 			return
 		}
 
-		cid, err := strconv.ParseInt(sCommentID, 10, 64)
-		isReply := sCommentID != "" && err == nil
 		var commentId *int64
-		if isReply {
+		if sCommentID != "" {
+			cid, err := strconv.ParseInt(sCommentID, 10, 64)
+			if err != nil {
+				log.Debug("invalid parentCommentID", slog.Any("error", err))
+				http.Error(w, "invalid parent comment ID", http.StatusBadRequest)
+				return
+			}
 			commentId = &cid
 		}
 
@@ -43,14 +49,31 @@ func HandleComment(log *slog.Logger, f *forum.Forum) http.Handler {
 			return
 		}
 
-		cmnt, err := f.AddComment(r.Context(), postID, user.UserID, commentId, comment)
+		trimmed := strings.TrimSpace(comment)
+		if trimmed == "" {
+			http.Error(w, "Comment cannot be empty.", http.StatusBadRequest)
+			return
+		}
+
+		cmnt, err := f.AddComment(r.Context(), postID, user.UserID, commentId, trimmed)
 		if err != nil {
 			log.Debug("failed to add comment", slog.Any("error", err))
+			// Custom error for depth/parent/validation
+			if errors.Is(err, forum.ErrCommentDepth) || errors.Is(err, forum.ErrCommentParent) {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
 			http.Error(w, "failed to add comment", http.StatusInternalServerError)
 			return
 		}
 
-		http.Redirect(w, r, fmt.Sprintf("/post/%s#comment-%d", postSlug, cmnt.ID), http.StatusSeeOther)
+		if cmnt.ID == nil {
+			log.Error("comment created without ID")
+			http.Error(w, "failed to add comment", http.StatusInternalServerError)
+			return
+		}
+
+		http.Redirect(w, r, fmt.Sprintf("/post/%s#comment-%d", postSlug, *cmnt.ID), http.StatusSeeOther)
 
 	})
 }
@@ -71,16 +94,21 @@ func HandleDeleteComment(log *slog.Logger, f *forum.Forum) http.Handler {
 			return
 		}
 
-		_, isAuthenticated := middleware.GetUser(r.Context())
+		user, isAuthenticated := middleware.GetUser(r.Context())
 		if !isAuthenticated {
 			log.Warn("unauthenticated user attempted to delete a comment")
 			http.Error(w, "unauthenticated user", http.StatusUnauthorized)
 			return
 		}
 
-		err = f.RemoveComment(r.Context(), commentId)
+		// Only allow author to delete
+		err = f.RemoveComment(r.Context(), commentId, user.UserID)
 		if err != nil {
 			log.Debug("failed to remove comment", slog.Any("error", err))
+			if errors.Is(err, forum.ErrNotCommentAuthor) {
+				http.Error(w, "You can only delete your own comment.", http.StatusForbidden)
+				return
+			}
 			http.Error(w, "failed to remove comment", http.StatusInternalServerError)
 			return
 		}

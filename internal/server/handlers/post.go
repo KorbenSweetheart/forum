@@ -2,12 +2,28 @@ package handlers
 
 import (
 	"forum/internal/forum"
+	"forum/internal/model"
 	"forum/internal/server/middleware"
 	"forum/internal/utils"
 	"log/slog"
 	"net/http"
 	"strconv"
 )
+
+func findTopLevelCommentByID(comments *[]model.Comment, id int64) *model.Comment {
+	if comments == nil {
+		return nil
+	}
+
+	for i := range *comments {
+		c := &(*comments)[i]
+		if c.ID != nil && *c.ID == id && c.ParentCommentID == nil {
+			return c
+		}
+	}
+
+	return nil
+}
 
 func HandleGetPost(log *slog.Logger, f *forum.Forum) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -31,6 +47,47 @@ func HandleGetPost(log *slog.Logger, f *forum.Forum) http.Handler {
 		data["Post"] = post
 		authUser, isAuthenticated := middleware.GetUser(r.Context())
 		data["CanEdit"] = canEditPost(post.UserID, isAuthenticated, authUser.UserID)
+
+		RenderPage(log, w, r, f, "pages/post-detail.html", http.StatusOK, post.Title+" | Literary Lions", data)
+	})
+}
+
+func HandleGetPostReply(log *slog.Logger, f *forum.Forum) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const op = "handlers.HandleGetPostReply"
+
+		log := log.With(
+			slog.String("op", op),
+		)
+
+		slug := r.PathValue("slug")
+		post, err := f.RetrievePost(r.Context(), nil, &slug, utils.Ptr(true))
+		if err != nil {
+			data := map[string]any{"Message": "We don't seem to have the post you're looking for."}
+			RenderPage(log, w, r, f, "pages/404.html", http.StatusNotFound, "Not Found | Literary Lions", data)
+			return
+		}
+
+		sCommentID := r.PathValue("commentID")
+		commentID, err := strconv.ParseInt(sCommentID, 10, 64)
+		if err != nil {
+			http.Error(w, "invalid comment ID", http.StatusBadRequest)
+			return
+		}
+
+		target := findTopLevelCommentByID(post.Comments, commentID)
+		if target == nil {
+			http.Error(w, "invalid reply target", http.StatusBadRequest)
+			return
+		}
+
+		authUser, isAuthenticated := middleware.GetUser(r.Context())
+		data := map[string]any{
+			"Post":               post,
+			"CanEdit":            canEditPost(post.UserID, isAuthenticated, authUser.UserID),
+			"ParentCommentID":    target.ID,
+			"ReplyToCommentBody": target.Body,
+		}
 
 		RenderPage(log, w, r, f, "pages/post-detail.html", http.StatusOK, post.Title+" | Literary Lions", data)
 	})
