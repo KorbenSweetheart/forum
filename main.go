@@ -5,7 +5,6 @@ import (
 	"forum/config"
 	"forum/internal/forum"
 	"forum/internal/lib/logger/sl"
-	"forum/internal/model"
 	"forum/internal/server"
 	"forum/internal/storage/sqlite"
 	"log/slog"
@@ -40,8 +39,6 @@ func main() {
 			log.Error("failed to close database", sl.Err(err))
 		}
 	}()
-
-	db.ListPosts(context.Background(), &model.PostFilter{IncludeRelated: ptr(true), IncludeAuthor: ptr(true), IncludeReactionSummary: ptr(true)})
 
 	log.Info("database connection established", slog.String("storagePath", config.StoragePath))
 
