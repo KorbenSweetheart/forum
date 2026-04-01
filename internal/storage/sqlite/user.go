@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"forum/internal/model"
+	"strings"
 )
 
 // CreateUser adds a single user record to database.
@@ -109,10 +110,22 @@ func (s *Storage) UserByUsername(ctx context.Context, username string) (model.Us
 
 // UserReaction returns a specific user's reaction to an item (1, -1, or 0 if none).
 func (s *Storage) UserReaction(ctx context.Context, userID int64, targetType string, targetID int64) (int, error) {
-	query := `SELECT value FROM reactions WHERE user_id = ? AND target_type = ? AND target_id = ?`
+	var query string
+	var args []any
 
-	var value int
-	err := s.db.QueryRowContext(ctx, query, userID, targetType, targetID).Scan(&value)
+	switch strings.ToLower(strings.TrimSpace(targetType)) {
+	case "post":
+		query = `SELECT "type" FROM reactions WHERE user_id = ? AND post_id = ? AND comment_id IS NULL AND "type" IN ('like', 'dislike') LIMIT 1`
+		args = []any{userID, targetID}
+	case "comment":
+		query = `SELECT "type" FROM reactions WHERE user_id = ? AND comment_id = ? AND "type" IN ('like', 'dislike') LIMIT 1`
+		args = []any{userID, targetID}
+	default:
+		return 0, fmt.Errorf("unsupported reaction target type: %s", targetType)
+	}
+
+	var reactionType string
+	err := s.db.QueryRowContext(ctx, query, args...).Scan(&reactionType)
 
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -121,5 +134,12 @@ func (s *Storage) UserReaction(ctx context.Context, userID int64, targetType str
 		return 0, fmt.Errorf("failed to fetch user reaction: %w", err)
 	}
 
-	return value, nil
+	switch reactionType {
+	case "like":
+		return 1, nil
+	case "dislike":
+		return -1, nil
+	default:
+		return 0, nil
+	}
 }

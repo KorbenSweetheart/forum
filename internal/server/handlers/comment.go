@@ -11,6 +11,66 @@ import (
 	"strings"
 )
 
+func handleCommentReaction(log *slog.Logger, f *forum.Forum, reactionType string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const op = "handlers.handleCommentReaction"
+
+		log := log.With(
+			slog.String("op", op),
+			slog.String("reactionType", reactionType),
+		)
+
+		commentIDRaw := r.PathValue("id")
+		commentID, err := strconv.ParseInt(commentIDRaw, 10, 64)
+		if err != nil {
+			http.Error(w, "invalid comment id", http.StatusBadRequest)
+			return
+		}
+
+		user, ok := middleware.GetUser(r.Context())
+		if !ok {
+			http.Redirect(w, r, "/login?next="+r.URL.Path, http.StatusSeeOther)
+			return
+		}
+
+		postSlug, err := f.ToggleCommentReaction(r.Context(), user.UserID, commentID, reactionType)
+		if err != nil {
+			if errors.Is(err, forum.ErrInvalidReaction) {
+				http.Error(w, "invalid reaction", http.StatusBadRequest)
+				return
+			}
+			if errors.Is(err, forum.ErrCommentNotFound) {
+				http.Error(w, "comment not found", http.StatusNotFound)
+				return
+			}
+
+			log.Error("failed to toggle comment reaction", "error", err)
+			http.Error(w, "failed to submit reaction", http.StatusInternalServerError)
+			return
+		}
+
+		if postSlug != "" {
+			http.Redirect(w, r, "/post/"+postSlug+"#comment-"+commentIDRaw, http.StatusSeeOther)
+			return
+		}
+
+		if ref := r.Referer(); ref != "" {
+			http.Redirect(w, r, ref, http.StatusSeeOther)
+			return
+		}
+
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+	})
+}
+
+func HandleCommentLike(log *slog.Logger, f *forum.Forum) http.Handler {
+	return handleCommentReaction(log, f, "like")
+}
+
+func HandleCommentDislike(log *slog.Logger, f *forum.Forum) http.Handler {
+	return handleCommentReaction(log, f, "dislike")
+}
+
 func HandleComment(log *slog.Logger, f *forum.Forum) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		const op = "handlers.HandleComment"

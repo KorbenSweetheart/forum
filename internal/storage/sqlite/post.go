@@ -9,6 +9,25 @@ import (
 	"strings"
 )
 
+const postRankingOrderBy = `(
+	COALESCE((
+		SELECT SUM(
+			CASE
+				WHEN "r2"."type" = 'like' THEN 1
+				WHEN "r2"."type" = 'dislike' THEN -1
+				ELSE 0
+			END
+		)
+		FROM "reactions" "r2"
+		WHERE "r2"."post_id" = "p"."id" AND "r2"."comment_id" IS NULL
+	), 0)
+	+ 2 * COALESCE((
+		SELECT COUNT(*)
+		FROM "comments" "c2"
+		WHERE "c2"."post_id" = "p"."id"
+	), 0)
+) DESC, "p"."created_at" DESC`
+
 func sqlInPlaceholders(n int) string {
 	if n <= 0 {
 		return ""
@@ -246,6 +265,68 @@ func collectPostIDs(posts []model.Post) []int64 {
 	return postIDs
 }
 
+func appendPostAuthorSelection(fields, joins *[]string) {
+	relation := "author"
+	*fields = append(*fields, aliasColumns("u", model.UsersColumns, &relation)...)
+	*joins = append(*joins, `JOIN "users" "u" ON "p"."author_id" = "u"."id"`)
+}
+
+func appendPostReactionSummarySelection(fields, joins, groupBy *[]string, includeComments bool) {
+	*fields = append(*fields, `SUM(CASE WHEN "r"."type" = 'like' THEN 1 ELSE 0 END) as "reaction_summary__likes"`)
+	*fields = append(*fields, `SUM(CASE WHEN "r"."type" = 'dislike' THEN 1 ELSE 0 END) as "reaction_summary__dislikes"`)
+	*fields = append(*fields, `SUM(CASE WHEN "r"."type" = 'view' THEN 1 ELSE 0 END) as "reaction_summary__views"`)
+	*joins = append(*joins, `LEFT JOIN "reactions" "r" ON "r"."post_id" = "p"."id" AND "r"."comment_id" IS NULL`)
+
+	if includeComments {
+		// Comments are loaded in a separate query when includeRelated=true.
+		*fields = append(*fields, `0 as "reaction_summary__comments_count"`)
+	} else {
+		*fields = append(*fields, `(SELECT COUNT(*) FROM "comments" WHERE "comments"."post_id" = "p"."id") as "reaction_summary__comments_count"`)
+	}
+
+	*groupBy = append(*groupBy, `"p"."id"`)
+}
+
+func appendPostCriteriaFilter(log *slog.Logger, filter *model.PostFilter, where *[]string, args *[]any) {
+	if filter.ID != nil {
+		*where = append(*where, `"p"."id" = ?`)
+		*args = append(*args, *filter.ID)
+	}
+
+	if filter.Slug != nil {
+		*where = append(*where, `"p"."slug" = ?`)
+		*args = append(*args, *filter.Slug)
+	}
+
+	if filter.UserID != nil {
+		*where = append(*where, `"p"."author_id" = ?`)
+		*args = append(*args, *filter.UserID)
+	}
+
+	if filter.Category != nil {
+		category := strings.TrimSpace(*filter.Category)
+		if category != "" {
+			log.Debug("Filtering posts by category", "category", category)
+			*where = append(*where, `EXISTS (SELECT 1 FROM "post_categories" "pc" JOIN "categories" "c" ON "pc"."category_id" = "c"."id" WHERE "pc"."post_id" = "p"."id" AND "c"."slug" = ?)`)
+			*args = append(*args, category)
+		}
+	}
+
+	if filter.Query != nil {
+		query := strings.TrimSpace(*filter.Query)
+		if query != "" {
+			*where = append(*where, `("p"."title" LIKE ? OR "p"."body" LIKE ?)`)
+			queryParam := "%" + query + "%"
+			*args = append(*args, queryParam, queryParam)
+		}
+	}
+
+	if filter.OnlyLikedByUserID != nil {
+		*where = append(*where, `EXISTS (SELECT 1 FROM "reactions" "r2" WHERE "r2"."post_id" = "p"."id" AND "r2"."type" = 'like' AND "r2"."user_id" = ?)`)
+		*args = append(*args, *filter.OnlyLikedByUserID)
+	}
+}
+
 func (s *Storage) buildListPostsQuery(filter *model.PostFilter) (SelectContext, []any) {
 
 	if filter == nil {
@@ -260,54 +341,14 @@ func (s *Storage) buildListPostsQuery(filter *model.PostFilter) (SelectContext, 
 	args := []any{}
 
 	if filter.ShouldIncludeAuthor() {
-		relation := "author"
-		Fields = append(Fields, aliasColumns("u", model.UsersColumns, &relation)...)
-		Joins = append(Joins, `JOIN "users" "u" ON "p"."author_id" = "u"."id"`)
+		appendPostAuthorSelection(&Fields, &Joins)
 	}
 
 	if filter.ShouldIncludeReactionSummary() {
-		Fields = append(Fields, `SUM(CASE WHEN "r"."type" = 'like' THEN 1 ELSE 0 END) as "reaction_summary__likes"`)
-		Fields = append(Fields, `SUM(CASE WHEN "r"."type" = 'dislike' THEN 1 ELSE 0 END) as "reaction_summary__dislikes"`)
-		Fields = append(Fields, `SUM(CASE WHEN "r"."type" = 'view' THEN 1 ELSE 0 END) as "reaction_summary__views"`)
-		Joins = append(Joins, `LEFT JOIN "reactions" "r" ON "r"."post_id" = "p"."id" AND "r"."comment_id" IS NULL`)
-
-		if filter.ShouldIncludeComments() {
-			// We will skip calculating comments count since the comments
-			// will be fetched separately and we want to avoid the overhead of counting them in SQL.
-			Fields = append(Fields, `0 as "reaction_summary__comments_count"`)
-		} else {
-			// If comments are not included, we can calculate the count directly in SQL without the overhead of fetching them.
-			Fields = append(Fields, `(SELECT COUNT(*) FROM "comments" WHERE "comments"."post_id" = "p"."id") as "reaction_summary__comments_count"`)
-		}
-		GroupBy = append(GroupBy, `"p"."id"`)
+		appendPostReactionSummarySelection(&Fields, &Joins, &GroupBy, filter.ShouldIncludeComments())
 	}
 
-	if filter.ID != nil {
-		Where = append(Where, `"p"."id" = ?`)
-		args = append(args, *filter.ID)
-	}
-	if filter.Slug != nil {
-		Where = append(Where, `"p"."slug" = ?`)
-		args = append(args, *filter.Slug)
-	}
-	if filter.UserID != nil {
-		Where = append(Where, `"p"."author_id" = ?`)
-		args = append(args, *filter.UserID)
-	}
-	if filter.Category != nil {
-		s.log.Debug("Filtering posts by category", "category", *filter.Category)
-		Where = append(Where, `EXISTS (SELECT 1 FROM "post_categories" "pc" JOIN "categories" "c" ON "pc"."category_id" = "c"."id" WHERE "pc"."post_id" = "p"."id" AND "c"."slug" = ?)`)
-		args = append(args, *filter.Category)
-	}
-	if filter.Query != nil {
-		Where = append(Where, `("p"."title" LIKE ? OR "p"."body" LIKE ?)`)
-		queryParam := "%" + *filter.Query + "%"
-		args = append(args, queryParam, queryParam)
-	}
-	if filter.OnlyLikedByUserID != nil {
-		Where = append(Where, `EXISTS (SELECT 1 FROM "reactions" "r2" WHERE "r2"."post_id" = "p"."id" AND "r2"."type" = 'like' AND "r2"."user_id" = ?)`)
-		args = append(args, *filter.OnlyLikedByUserID)
-	}
+	appendPostCriteriaFilter(s.log, filter, &Where, &args)
 
 	return SelectContext{
 		Fields:  strings.Join(Fields, ", "),
@@ -315,7 +356,7 @@ func (s *Storage) buildListPostsQuery(filter *model.PostFilter) (SelectContext, 
 		Joins:   strings.Join(Joins, " "),
 		Where:   strings.Join(Where, " AND "),
 		GroupBy: strings.Join(GroupBy, ", "),
-		OrderBy: "",
+		OrderBy: postRankingOrderBy,
 		Limit:   "",
 	}, args
 }

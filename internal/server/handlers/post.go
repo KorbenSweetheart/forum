@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"errors"
 	"forum/internal/forum"
 	"forum/internal/model"
 	"forum/internal/server/middleware"
@@ -9,6 +10,63 @@ import (
 	"net/http"
 	"strconv"
 )
+
+func handlePostReaction(log *slog.Logger, f *forum.Forum, reactionType string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const op = "handlers.handlePostReaction"
+
+		log := log.With(
+			slog.String("op", op),
+			slog.String("reactionType", reactionType),
+		)
+
+		user, ok := middleware.GetUser(r.Context())
+		if !ok {
+			http.Redirect(w, r, "/login?next="+r.URL.Path, http.StatusSeeOther)
+			return
+		}
+
+		slug := r.PathValue("slug")
+		post, err := f.RetrievePost(r.Context(), nil, &slug, nil)
+		if err != nil {
+			data := map[string]any{"Message": "We don't seem to have the post you're looking for."}
+			RenderPage(log, w, r, f, "pages/404.html", http.StatusNotFound, "Not Found | Literary Lions", data)
+			return
+		}
+
+		if post.ID == nil {
+			http.Error(w, "invalid post", http.StatusBadRequest)
+			return
+		}
+
+		err = f.TogglePostReaction(r.Context(), user.UserID, *post.ID, reactionType)
+		if err != nil {
+			if errors.Is(err, forum.ErrInvalidReaction) {
+				http.Error(w, "invalid reaction", http.StatusBadRequest)
+				return
+			}
+			if errors.Is(err, forum.ErrPostNotFound) {
+				data := map[string]any{"Message": "We don't seem to have the post you're looking for."}
+				RenderPage(log, w, r, f, "pages/404.html", http.StatusNotFound, "Not Found | Literary Lions", data)
+				return
+			}
+
+			log.Error("failed to toggle post reaction", "error", err)
+			http.Error(w, "failed to submit reaction", http.StatusInternalServerError)
+			return
+		}
+
+		http.Redirect(w, r, "/post/"+slug, http.StatusSeeOther)
+	})
+}
+
+func HandlePostLike(log *slog.Logger, f *forum.Forum) http.Handler {
+	return handlePostReaction(log, f, "like")
+}
+
+func HandlePostDislike(log *slog.Logger, f *forum.Forum) http.Handler {
+	return handlePostReaction(log, f, "dislike")
+}
 
 func findTopLevelCommentByID(comments *[]model.Comment, id int64) *model.Comment {
 	if comments == nil {

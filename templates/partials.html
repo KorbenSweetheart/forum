@@ -15,7 +15,6 @@
                 .ReactionSummary}}{{.Dislikes}}{{else}}0{{end}}</button>
         </form>
 
-        <button type="submit" class="view">{{template "eye"}} {{if .ReactionSummary}}{{.Views}}{{else}}0{{end}}</button>
         <button type="submit" class="comicon">
             {{template "message-square"}}{{if .ReactionSummary}}{{.CommentsCount}}{{else}}0{{end}}
         </button>
@@ -44,7 +43,6 @@
                 .ReactionSummary}}{{.Dislikes}}{{else}}0{{end}}</button>
         </form>
 
-        <button type="submit" class="view">{{template "eye"}} {{if .ReactionSummary}}{{.Views}}{{else}}0{{end}}</button>
         <button type="submit" class="comicon">{{template "message-square"}} {{if .Comments}}{{len
             .Comments}}{{else}}0{{end}}</button>
     </span>
@@ -63,7 +61,7 @@
             {{if index .Request.URL.Query "q"}}<input type="hidden" name="q" value="{{index .Request.URL.Query "q"
                 0}}">{{end}}
             {{if index .Request.URL.Query "category"}}<input type="hidden" name="category"
-                value="{{index .Request.URL.Query " category" 0}}">{{end}}
+                value="{{index .Request.URL.Query "category" 0}}">{{end}}
             <h3>Filters:</h3>
             <ul>
                 <li><button type="submit" name="posts" value="all">All</button></li>

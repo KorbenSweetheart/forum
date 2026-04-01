@@ -2,6 +2,7 @@ package forum
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"forum/internal/model"
@@ -22,6 +23,9 @@ var (
 	ErrCommentDepth     = errors.New("cannot reply to a depth-2 comment")
 	ErrCommentParent    = errors.New("invalid parent comment")
 	ErrNotCommentAuthor = errors.New("user is not the author of the comment")
+	ErrInvalidReaction  = errors.New("invalid reaction type")
+	ErrPostNotFound     = errors.New("post not found")
+	ErrCommentNotFound  = errors.New("comment not found")
 )
 
 var usernameRegex = regexp.MustCompile(`^[a-zA-Z0-9_-]{3,32}$`)
@@ -228,26 +232,21 @@ func (f *Forum) GetPostFilter(r *http.Request) *model.PostFilter {
 	filter := &model.PostFilter{}
 	q := r.URL.Query()
 
-	if query := q.Get("q"); q.Has("q") && len(query) > 0 {
+	if query := strings.TrimSpace(q.Get("q")); query != "" {
 		filter.Query = &query
 	}
 
-	if category := q.Get("category"); q.Has("category") && len(category) > 0 {
+	if category := strings.TrimSpace(q.Get("category")); category != "" {
 		filter.Category = &category
 	}
 
 	if user, ok := middleware.GetUser(r.Context()); ok {
-		if listType := q.Get("posts"); q.Has("posts") && len(listType) > 0 {
-			listType := q.Get("posts")
-			switch listType {
-			case "my-posts":
-				filter.UserID = &user.UserID
-			case "liked":
-				filter.OnlyLikedByUserID = &user.UserID
-			default:
-				// invalid list type, ignore the parameter
-				return filter
-			}
+		listType := strings.TrimSpace(q.Get("posts"))
+		switch listType {
+		case "my-posts":
+			filter.UserID = &user.UserID
+		case "liked":
+			filter.OnlyLikedByUserID = &user.UserID
 		}
 	}
 
@@ -405,4 +404,65 @@ func (f *Forum) RemoveComment(ctx context.Context, commentId int64, userId int64
 	log.Debug("comment removed successfully", "commentId", commentId)
 
 	return nil
+}
+
+func normalizeReactionType(reactionType string) string {
+	return strings.ToLower(strings.TrimSpace(reactionType))
+}
+
+func isSupportedReactionType(reactionType string) bool {
+	switch reactionType {
+	case "like", "dislike":
+		return true
+	default:
+		return false
+	}
+}
+
+func (f *Forum) TogglePostReaction(ctx context.Context, userID, postID int64, reactionType string) error {
+	reactionType = normalizeReactionType(reactionType)
+	if !isSupportedReactionType(reactionType) {
+		return ErrInvalidReaction
+	}
+
+	_, err := f.storage.RetrievePost(ctx, &postID, nil, nil)
+	if err != nil {
+		return ErrPostNotFound
+	}
+
+	if err := f.storage.TogglePostReaction(ctx, userID, postID, reactionType); err != nil {
+		return fmt.Errorf("failed to toggle post reaction: %w", err)
+	}
+
+	return nil
+}
+
+func (f *Forum) ToggleCommentReaction(ctx context.Context, userID, commentID int64, reactionType string) (string, error) {
+	reactionType = normalizeReactionType(reactionType)
+	if !isSupportedReactionType(reactionType) {
+		return "", ErrInvalidReaction
+	}
+
+	comment, err := f.storage.GetCommentByID(ctx, commentID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return "", ErrCommentNotFound
+		}
+		return "", fmt.Errorf("failed to get comment target: %w", err)
+	}
+
+	if comment.PostID == nil {
+		return "", ErrCommentNotFound
+	}
+
+	if err := f.storage.ToggleCommentReaction(ctx, userID, *comment.PostID, commentID, reactionType); err != nil {
+		return "", fmt.Errorf("failed to toggle comment reaction: %w", err)
+	}
+
+	post, err := f.storage.RetrievePost(ctx, comment.PostID, nil, nil)
+	if err != nil {
+		return "", nil
+	}
+
+	return post.Slug, nil
 }
