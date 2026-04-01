@@ -1,25 +1,26 @@
 {{define "post-meta"}}
 <div class="post-meta">
     {{ with .Post}}
-    <span class="post-pill">🧑🏼 {{if .Author}}{{.Author.Username}}{{else}}Unknown{{end}}</span>
+    <span class="post-pill"><span class="post-pill-emoji">👑</span> <span class="post-pill-text">{{if .Author}}{{.Author.Username}}{{else}}Unknown{{end}}</span></span>
 
-    <div class="post-pill">
+    <div class="post-reactions" aria-label="Post reactions">
         <form method="POST" action="/posts/{{.Slug}}/like" style="display:inline;">
-            <button type="submit" class="like">
-                {{template "thumbs-up"}}{{if .ReactionSummary}}{{.Likes}}{{else}}0{{end}}
+            <button type="submit" class="reaction-button like">
+                👍 {{if .ReactionSummary}}{{.Likes}}{{else}}0{{end}}
             </button>
         </form>
 
         <form method="POST" action="/posts/{{.Slug}}/dislike" style="display:inline;">
-            <button type="submit" class="dislike">{{template "thumbs-down"}} {{if
-                .ReactionSummary}}{{.Dislikes}}{{else}}0{{end}}</button>
+            <button type="submit" class="reaction-button dislike">
+                👎 {{if .ReactionSummary}}{{.Dislikes}}{{else}}0{{end}}
+            </button>
         </form>
 
-        <button type="submit" class="comicon">
-            {{template "message-square"}}{{if .ReactionSummary}}{{.CommentsCount}}{{else}}0{{end}}
+        <button type="button" class="reaction-button comicon">
+            💬 {{if .ReactionSummary}}{{.CommentsCount}}{{else}}0{{end}}
         </button>
     </div>
-    {{end}}{{ if .CanEdit }}
+    {{end}}{{if .CanEdit}}
     <div class="post-pill">
         <a href="/post/{{.Post.Slug}}/edit">Edit post</a>
     </div>
@@ -30,22 +31,19 @@
 
 {{define "comment-meta"}}
 <div class="post-meta">
-    <span class="post-pill">🧑🏼 {{if .Author}}{{.Author.Username}}{{else}}Unknown{{end}}</span>
+    <span class="post-pill"><span class="post-pill-emoji">👑</span> <span class="post-pill-text">{{if .Author}}{{.Author.Username}}{{else}}Unknown{{end}}</span></span>
 
-    <span class="post-pill">
+    <div class="post-reactions" aria-label="Comment reactions">
         <form method="POST" action="/comments/{{.ID}}/like" style="display:inline;">
-            <button type="submit" class="like">{{template "thumbs-up"}} {{if
-                .ReactionSummary}}{{.Likes}}{{else}}0{{end}}</button>
+            <button type="submit" class="reaction-button like">👍 {{if .ReactionSummary}}{{.Likes}}{{else}}0{{end}}</button>
         </form>
 
         <form method="POST" action="/comments/{{.ID}}/dislike" style="display:inline;">
-            <button type="submit" class="dislike">{{template "thumbs-down"}} {{if
-                .ReactionSummary}}{{.Dislikes}}{{else}}0{{end}}</button>
+            <button type="submit" class="reaction-button dislike">👎 {{if .ReactionSummary}}{{.Dislikes}}{{else}}0{{end}}</button>
         </form>
 
-        <button type="submit" class="comicon">{{template "message-square"}} {{if .Comments}}{{len
-            .Comments}}{{else}}0{{end}}</button>
-    </span>
+        <button type="button" class="reaction-button comicon">💬 {{if .Comments}}{{len .Comments}}{{else}}0{{end}}</button>
+    </div>
 </div>
 {{end}}
 
@@ -53,30 +51,29 @@
 <nav class="forum-side-nav" aria-label="Forum filters">
     <aside class="forum-sidebar">
         {{if .IsAuthenticated}}
-        <ul>
-            <li><a href="/post/new">Create post</a></li>
-        </ul>
+        <div class="forum-sidebar-section">
+            <ul class="forum-sidebar-list">
+                <li><a href="/post/new" class="forum-sidebar-control forum-sidebar-cta">Create post</a></li>
+            </ul>
+        </div>
         {{end}}
-        <form method="GET" action="/?{{.Request.URL.RawQuery}}">
-            {{if index .Request.URL.Query "q"}}<input type="hidden" name="q" value="{{index .Request.URL.Query "q"
-                0}}">{{end}}
-            {{if index .Request.URL.Query "category"}}<input type="hidden" name="category"
-                value="{{index .Request.URL.Query "category" 0}}">{{end}}
-            <h3>Filters:</h3>
-            <ul>
-                <li><button type="submit" name="posts" value="all">All</button></li>
-                <li><button type="submit" name="posts" value="my-posts">My Posts</button></li>
-                <li><button type="submit" name="posts" value="liked">Liked</button></li>
+        <form method="GET" action="/?{{.Request.URL.RawQuery}}" class="forum-sidebar-section">
+            {{if index .Request.URL.Query "q"}}<input type="hidden" name="q" value="{{index .Request.URL.Query "q" 0}}">{{end}}
+            {{if index .Request.URL.Query "category"}}<input type="hidden" name="category" value="{{index .Request.URL.Query "category" 0}}">{{end}}
+            <h3 class="forum-sidebar-heading">Filters:</h3>
+            <ul class="forum-sidebar-list">
+                <li><button type="submit" name="posts" value="all" class="forum-sidebar-control">All</button></li>
+                <li><button type="submit" name="posts" value="my-posts" class="forum-sidebar-control">My Posts</button></li>
+                <li><button type="submit" name="posts" value="liked" class="forum-sidebar-control">Liked</button></li>
             </ul>
         </form>
-        <form method="GET" action="/?{{.Request.URL.RawQuery}}">{{if index .Request.URL.Query "q"}}
-            <input type="hidden" name="q" value="{{index .Request.URL.Query "q" 0}}">{{end}}
-            {{if index .Request.URL.Query "posts"}}
-            <input type="hidden" name="posts" value="{{index .Request.URL.Query "posts" 0}}">{{end}}
-            <h3>Categories:</h3>
-            <ul>
+        <form method="GET" action="/?{{.Request.URL.RawQuery}}" class="forum-sidebar-section">
+            {{if index .Request.URL.Query "q"}}<input type="hidden" name="q" value="{{index .Request.URL.Query "q" 0}}">{{end}}
+            {{if index .Request.URL.Query "posts"}}<input type="hidden" name="posts" value="{{index .Request.URL.Query "posts" 0}}">{{end}}
+            <h3 class="forum-sidebar-heading">Categories:</h3>
+            <ul class="forum-sidebar-list">
                 {{range .Categories}}
-                <li><button type="submit" name="category" value="{{.Slug}}">{{.Name}}</button></li>
+                <li><button type="submit" name="category" value="{{.Slug}}" class="forum-sidebar-control">{{.Name}}</button></li>
                 {{end}}
             </ul>
         </form>
@@ -90,7 +87,7 @@
 
 
 <label for="body">Body</label>
-<textarea id="body" name="body" rows="16" required>{{if .Post.Body}}{{.Post.Body}}{{end}}</textarea>
+<textarea id="body" name="body" rows="16" class="post-editor-textarea" required>{{if .Post.Body}}{{.Post.Body}}{{end}}</textarea>
 
 <label for="category">Category:</label>
 <select name="category" id="category" multiple>

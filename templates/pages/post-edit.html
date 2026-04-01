@@ -1,6 +1,9 @@
 {{ define "content" }}
-<form method="POST" action="/post/{{.Post.Slug}}/edit">
-    {{ template "post-form" . }}
-    <button type="submit">Update Post</button>
-</form>
+<section class="auth-panel post-editor-panel">
+    <h2 class="auth-title">Edit Post</h2>
+    <form class="auth-form post-editor-form" method="POST" action="/post/{{.Post.Slug}}/edit">
+        {{ template "post-form" . }}
+        <button type="submit">Update Post</button>
+    </form>
+</section>
 {{ end }}

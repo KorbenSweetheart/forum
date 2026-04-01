@@ -1,6 +1,9 @@
 {{ define "content" }}
-<form method="POST" action="{{.AuthPrefix}}/new-post">
-    {{ template "post-form" . }}
-    <button type="submit">Create Post</button>
-</form>
+<section class="auth-panel post-editor-panel">
+    <h2 class="auth-title">Create Post</h2>
+    <form class="auth-form post-editor-form" method="POST" action="/post/new">
+        {{ template "post-form" . }}
+        <button type="submit">Create Post</button>
+    </form>
+</section>
 {{ end }}

@@ -26,7 +26,7 @@ func (r *Router) Handler() http.Handler {
 	// static and system routes go without any session checks
 	fs := http.FileServer(http.Dir("./static"))
 	mux.Handle("/static/", http.StripPrefix("/static/", fs))
-
+	mux.Handle("GET /cover", handlers.HandleCover(r.log, r.f))
 	mux.Handle("GET /{$}", handlers.HandleHome(r.log, r.f))
 	mux.Handle("/register", handlers.HandleRegister(r.log, r.f))
 	mux.Handle("/login", handlers.HandleLogin(r.log, r.f))
