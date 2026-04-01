@@ -50,7 +50,7 @@ func (s *Storage) buildListCommentsByPostIDsQuery(filter *model.PostFilter, post
 		relation := "author"
 		Fields = append(Fields, aliasColumns("u", model.UsersColumns, &relation)...)
 		Joins = append(Joins, `LEFT JOIN "users" "u" ON "c"."author_id" = "u"."id"`)
-		Fields = append(Fields, `"up"."profile_emoji" as "author__profile_emoji"`)
+		Fields = append(Fields, `COALESCE("up"."profile_emoji", '👑') as "author__profile_emoji"`)
 		Joins = append(Joins, `LEFT JOIN "user_profiles" "up" ON "u"."id" = "up"."user_id"`)
 	}
 
@@ -271,7 +271,7 @@ func appendPostAuthorSelection(fields, joins *[]string) {
 	relation := "author"
 	*fields = append(*fields, aliasColumns("u", model.UsersColumns, &relation)...)
 	*joins = append(*joins, `JOIN "users" "u" ON "p"."author_id" = "u"."id"`)
-	*fields = append(*fields, `"up"."profile_emoji" as "author__profile_emoji"`)
+	*fields = append(*fields, `COALESCE("up"."profile_emoji", '👑') as "author__profile_emoji"`)
 	*joins = append(*joins, `LEFT JOIN "user_profiles" "up" ON "u"."id" = "up"."user_id"`)
 }
 
