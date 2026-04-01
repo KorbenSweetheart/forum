@@ -282,7 +282,7 @@ func (f *Forum) CreatePost(ctx context.Context, title string, body string, userI
 }
 
 func (f *Forum) RetrievePost(ctx context.Context, id *int64, slug *string, includeRelated *bool) (model.Post, error) {
-	post, err := f.storage.Retrieve(ctx, id, slug, includeRelated)
+	post, err := f.storage.RetrievePost(ctx, id, slug, includeRelated)
 	if err != nil {
 		return model.Post{}, fmt.Errorf("failed to get post: %w", err)
 	}
@@ -344,4 +344,35 @@ func (f *Forum) ListCategories(ctx context.Context) ([]model.Category, error) {
 	log.Debug("list of categories retrieved successfully", slog.Int("num", len(categories)))
 
 	return categories, nil
+}
+
+func (f *Forum) AddComment(ctx context.Context, postId int64, authorId int64, parentCommentId *int64, body string) (model.Comment, error) {
+	const op = "forum.AddComment"
+	log := f.log.With(slog.String("op", op))
+
+	log.Debug("adding comment", "postId", postId, "parentCommentId", parentCommentId, "body", body)
+
+	comment, err := f.storage.AddComment(postId, authorId, parentCommentId, body)
+	if err != nil {
+		return model.Comment{}, fmt.Errorf("failed to add comment: %w", err)
+	}
+	log.Debug("comment added successfully", "comment", comment)
+
+	return comment, nil
+}
+
+func (f *Forum) RemoveComment(ctx context.Context, commentId int64) error {
+	const op = "forum.RemoveComment"
+	log := f.log.With(slog.String("op", op))
+
+	log.Debug("removing comment", "commentId", commentId)
+
+	err := f.storage.RemoveComment(ctx, commentId)
+	if err != nil {
+		return fmt.Errorf("failed to remove comment: %w", err)
+	}
+
+	log.Debug("comment removed successfully", "commentId", commentId)
+
+	return nil
 }

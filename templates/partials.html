@@ -60,10 +60,10 @@
         </ul>
         {{end}}
         <form method="GET" action="/?{{.Request.URL.RawQuery}}">
-            {{if index .Request.URL.Query "q"}}<input type="hidden" name="q" value="{{index .Request.URL.Query "q"
+            {{if index .Request.URL.Query "q"}}<input type="hidden" name="q" value="{{index .Request.URL.Query " q"
                 0}}">{{end}}
             {{if index .Request.URL.Query "category"}}<input type="hidden" name="category"
-                value="{{index .Request.URL.Query "category" 0}}">{{end}}
+                value="{{index .Request.URL.Query " category" 0}}">{{end}}
             <h3>Filters:</h3>
             <ul>
                 <li><button type="submit" name="posts" value="all">All</button></li>
@@ -72,9 +72,9 @@
             </ul>
         </form>
         <form method="GET" action="/?{{.Request.URL.RawQuery}}">{{if index .Request.URL.Query "q"}}
-            <input type="hidden" name="q" value="{{index .Request.URL.Query "q" 0}}">{{end}}
+            <input type="hidden" name="q" value="{{index .Request.URL.Query " q" 0}}">{{end}}
             {{if index .Request.URL.Query "posts"}}
-            <input type="hidden" name="posts" value="{{index .Request.URL.Query "posts" 0}}">{{end}}
+            <input type="hidden" name="posts" value="{{index .Request.URL.Query " posts" 0}}">{{end}}
             <h3>Categories:</h3>
             <ul>
                 {{range .Categories}}
@@ -88,7 +88,7 @@
 
 {{ define "post-form" }}
 <label for="title">Title</label>
-<input type="text" id="title" name="title" required{{if .Post.Title}} value="{{.Post.Title}}"{{end}}>
+<input type="text" id="title" name="title" required{{if .Post.Title}} value="{{.Post.Title}}" {{end}}>
 
 
 <label for="body">Body</label>
@@ -99,7 +99,18 @@
     {{ $PostCategories := .Post.Categories }}
     {{range .Categories}}
     {{ $ := .}}
-    <option id="category_id_{{.ID}}" value="{{.ID}}" {{range $PostCategories}}{{if eq .ID $.ID}} selected{{break}}{{end}}{{end}}>{{.Name}}</option>
+    <option id="category_id_{{.ID}}" value="{{.ID}}" {{range $PostCategories}}{{if eq .ID $.ID}}
+        selected{{break}}{{end}}{{end}}>{{.Name}}</option>
     {{end}}
 </select>
+{{ end }}
+
+
+{{ define "comment-form" }}
+<label for="comment-body">Your comment</label>
+{{if .ParentCommentID}}
+<input type="hidden" name="parentCommentID" value="{{.ParentCommentID}}">
+{{end}}
+<input type="hidden" name="postID" value="{{.Post.ID}}">
+<textarea id="comment-body" name="comment" rows="5" placeholder="Share your thoughts about this post..."></textarea>
 {{ end }}

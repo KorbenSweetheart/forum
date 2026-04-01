@@ -80,7 +80,7 @@ func (s *Storage) listCommentsByPostIDs(ctx context.Context, filter *model.PostF
 	commentsByPostID := make(map[int64][]model.Comment)
 	for rows.Next() {
 		var c model.Comment
-		scanTargets := []any{&c.ID, &c.PostId, &c.UserID, &c.ParentCommentId, &c.Body, &c.CreatedAt}
+		scanTargets := []any{&c.ID, &c.PostID, &c.AuthorID, &c.ParentCommentID, &c.Body, &c.CreatedAt}
 
 		if filter.ShouldIncludeAuthor() {
 			author := &model.User{}
@@ -98,11 +98,11 @@ func (s *Storage) listCommentsByPostIDs(ctx context.Context, filter *model.PostF
 			return nil, fmt.Errorf("failed to scan comment row: %w", err)
 		}
 
-		if c.PostId == nil {
+		if c.PostID == nil {
 			continue
 		}
 
-		commentsByPostID[*c.PostId] = append(commentsByPostID[*c.PostId], c)
+		commentsByPostID[*c.PostID] = append(commentsByPostID[*c.PostID], c)
 	}
 
 	if err := rows.Err(); err != nil {
@@ -375,7 +375,7 @@ func (s *Storage) CreatePost(ctx context.Context, post model.Post) (model.Post, 
 	return post, nil // There is still a chance that the transaction will fail to commit!
 }
 
-func (s *Storage) Retrieve(ctx context.Context, id *int64, slug *string, includeRelated *bool) (model.Post, error) {
+func (s *Storage) RetrievePost(ctx context.Context, id *int64, slug *string, includeRelated *bool) (model.Post, error) {
 
 	posts, err := s.ListPosts(ctx, &model.PostFilter{
 		ID:             id,

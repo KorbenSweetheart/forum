@@ -1,0 +1,60 @@
+package sqlite
+
+import (
+	"context"
+	"forum/internal/model"
+	"log/slog"
+)
+
+func (s *Storage) AddComment(postId int64, authorId int64, parentCommentId *int64, body string) (model.Comment, error) {
+	const op = "sqlite.Storage.AddComment"
+
+	s.log.Debug("adding comment", slog.String("op", op), slog.Int64("postId", postId), slog.Any("parentCommentId", parentCommentId))
+
+	insertCtx := InsertContext{
+		Table:     `"comments"`,
+		Fields:    `"post_id", "author_id", "parent_comment_id", "body"`,
+		Values:    `(?, ?, ?, ?)`,
+		Returning: `"id", "post_id", "author_id", "parent_comment_id", "body", "created_at"`,
+	}
+
+	query, err := insertCtx.Render()
+	if err != nil {
+		return model.Comment{}, err
+	}
+
+	comment := model.Comment{}
+	err = s.db.QueryRow(query, postId, authorId, parentCommentId, body).Scan(&comment.ID, &comment.PostID, &comment.AuthorID, &comment.ParentCommentID, &comment.Body, &comment.CreatedAt)
+	if err != nil {
+		return model.Comment{}, err
+	}
+
+	s.log.Debug("comment added", slog.String("op", op), slog.Int64("commentId", *comment.ID))
+
+	return comment, nil
+}
+
+func (s *Storage) RemoveComment(ctx context.Context, commentId int64) error {
+	const op = "sqlite.Storage.RemoveComment"
+
+	s.log.Debug("removing comment", slog.String("op", op), slog.Int64("commentId", commentId))
+
+	deleteCtx := DeleteContext{
+		Table: `"comments"`,
+		Where: `"id" = ?`,
+	}
+
+	query, err := deleteCtx.Render()
+	if err != nil {
+		return err
+	}
+
+	_, err = s.db.ExecContext(ctx, query, commentId)
+	if err != nil {
+		return err
+	}
+
+	s.log.Debug("comment removed", slog.String("op", op), slog.Int64("commentId", commentId))
+
+	return nil
+}

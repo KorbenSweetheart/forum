@@ -141,9 +141,9 @@ type CommentFilter struct {
 
 type Comment struct {
 	ID              *int64
-	PostId          *int64
-	UserID          *int64
-	ParentCommentId *int64
+	PostID          *int64
+	AuthorID        *int64
+	ParentCommentID *int64
 	Body            string
 	CreatedAt       time.Time
 	Comments        *[]Comment

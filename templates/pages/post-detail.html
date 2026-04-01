@@ -11,7 +11,7 @@
 <section class="comments">
     <h2 class="section-label">Comments</h2>
     {{range .Post.Comments}}
-    <article class="comment">
+    <article class="comment" id="comment-{{.ID}}">
         <p class="comment-body">{{.Body}}</p>
         {{template "comment-meta" .}}
     </article>
@@ -23,10 +23,9 @@
 
 <section class="comment-compose">
     <h2 class="section-label section-label-alt">Leave a comment</h2>
-    <form class="comment-form">
-        <label for="comment-body">Your comment</label>
-        <textarea id="comment-body" name="comment" rows="5" placeholder="Share your thoughts about this post..." disabled></textarea>
-        <button type="button" disabled>Post comment</button>
+    <form class="comment-form" method="POST" action="/post/{{.Post.Slug}}/comment">
+        {{template "comment-form" .}}
+        <button type="submit">Post comment</button>
     </form>
 </section>
 {{end}}
