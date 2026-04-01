@@ -8,6 +8,14 @@ CREATE TABLE
         created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
 
+CREATE TABLE
+    IF NOT EXISTS user_profiles (
+        user_id INTEGER PRIMARY KEY,
+        about TEXT NOT NULL DEFAULT '',
+        profile_emoji TEXT NOT NULL DEFAULT '👑',
+        FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+    );
+
 INSERT
 OR IGNORE INTO users (id, email, username, password_hash)
 VALUES
@@ -17,6 +25,13 @@ VALUES
         'Simba',
         '$2a$09$vMFUv9zAeXTcUUDJ4mq3ruOZpQA0IFqZGvR0IPp7ekpT8jHHrGvsK'
     );
+
+INSERT OR IGNORE INTO user_profiles (user_id, about, profile_emoji)
+VALUES
+    (1, 'Future king, reader, and defender of the Pride Lands.', '👑'),
+    (2, 'Small voice, big opinions, loyal to my friends.', '✍️'),
+    (3, 'Hakuna Matata enthusiast and honest book recommender.', '📚'),
+    (4, 'Laugh first, explain later.', '🔥');
 
 -- pw: LionKing // Rounds (Cost Factor): 9
 INSERT

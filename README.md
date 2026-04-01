@@ -67,6 +67,17 @@ docker build -t <image-tag> .
 docker run -d -p 80:80 -v forum_data:/app/data --name <container-name> <image-tag>
 ```
 
+### 2.3 Without Docker
+
+Run the project directly with Go:
+
+```bash
+mkdir -p data/sqlite
+go run .
+```
+
+Then open `http://localhost:8080` in your browser.
+
 ### Usefil Commands
 
 ```bash

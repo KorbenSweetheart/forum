@@ -23,6 +23,7 @@ type User struct {
 	Username     string
 	PasswordHash string
 	CreatedAt    time.Time
+	ProfileEmoji string
 	// Avatar       string
 }
 
@@ -108,17 +109,19 @@ func (pf *PostFilter) ShouldIncludeReactionSummary() bool {
 }
 
 type Post struct {
-	ID         *int64
-	UserID     *int64
-	Username   string
-	Title      string
-	Slug       string
-	Body       string
-	CreatedAt  time.Time
-	Categories *[]Category
-	Comments   *[]Comment
-	Reactions  *[]Reaction
-	Author     *User
+	ID                    *int64
+	UserID                *int64
+	Username              string
+	Title                 string
+	Slug                  string
+	Body                  string
+	CreatedAt             time.Time
+	Categories            *[]Category
+	Comments              *[]Comment
+	Reactions             *[]Reaction
+	Author                *User
+	CurrentUserReaction   string
+	HasCurrentUserComment bool
 	*ReactionSummary
 }
 
@@ -140,15 +143,18 @@ type CommentFilter struct {
 }
 
 type Comment struct {
-	ID              *int64
-	PostID          *int64
-	AuthorID        *int64
-	ParentCommentID *int64
-	Body            string
-	CreatedAt       time.Time
-	Comments        *[]Comment
-	Reactions       *[]Reaction
-	Author          *User
+	ID                  *int64
+	PostID              *int64
+	AuthorID            *int64
+	ParentCommentID     *int64
+	Body                string
+	CreatedAt           time.Time
+	Comments            *[]Comment
+	Reactions           *[]Reaction
+	Author              *User
+	CanDelete           bool
+	CurrentUserReaction string
+	HasCurrentUserReply bool
 	*ReactionSummary
 }
 

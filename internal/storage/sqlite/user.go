@@ -63,7 +63,7 @@ func (s *Storage) User(ctx context.Context, userID int64) (model.User, error) {
 
 	var u model.User
 
-	err := s.db.QueryRowContext(ctx, query, userID).Scan(&u.ID, &u.Email, &u.Username, &u.PasswordHash)
+	err := s.db.QueryRowContext(ctx, query, userID).Scan(&u.ID, &u.Email, &u.Username, &u.PasswordHash, &u.CreatedAt)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return u, fmt.Errorf("user not found")
@@ -72,6 +72,57 @@ func (s *Storage) User(ctx context.Context, userID int64) (model.User, error) {
 	}
 
 	return u, nil
+}
+
+func (s *Storage) UserAbout(ctx context.Context, userID int64) (string, error) {
+	var about string
+	err := s.db.QueryRowContext(ctx, `SELECT about FROM user_profiles WHERE user_id = ?`, userID).Scan(&about)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return "", nil
+		}
+		return "", fmt.Errorf("failed to fetch user about: %w", err)
+	}
+	return about, nil
+}
+
+func (s *Storage) UserProfileEmoji(ctx context.Context, userID int64) (string, error) {
+	var emoji string
+	err := s.db.QueryRowContext(ctx, `SELECT profile_emoji FROM user_profiles WHERE user_id = ?`, userID).Scan(&emoji)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return "👑", nil
+		}
+		return "", fmt.Errorf("failed to fetch user profile emoji: %w", err)
+	}
+	if emoji == "" {
+		return "👑", nil
+	}
+	return emoji, nil
+}
+
+func (s *Storage) UpdateUserAbout(ctx context.Context, userID int64, about string) error {
+	_, err := s.db.ExecContext(ctx, `
+		INSERT INTO user_profiles (user_id, about)
+		VALUES (?, ?)
+		ON CONFLICT(user_id) DO UPDATE SET about = excluded.about
+	`, userID, about)
+	if err != nil {
+		return fmt.Errorf("failed to update user about: %w", err)
+	}
+	return nil
+}
+
+func (s *Storage) UpdateUserProfileEmoji(ctx context.Context, userID int64, emoji string) error {
+	_, err := s.db.ExecContext(ctx, `
+		INSERT INTO user_profiles (user_id, profile_emoji)
+		VALUES (?, ?)
+		ON CONFLICT(user_id) DO UPDATE SET profile_emoji = excluded.profile_emoji
+	`, userID, emoji)
+	if err != nil {
+		return fmt.Errorf("failed to update user profile emoji: %w", err)
+	}
+	return nil
 }
 
 // UserByEmail fetches a single user record by email.
@@ -97,7 +148,7 @@ func (s *Storage) UserByUsername(ctx context.Context, username string) (model.Us
 
 	var u model.User
 
-	err := s.db.QueryRowContext(ctx, query, username).Scan(&u.ID, &u.Email, &u.Username, &u.PasswordHash)
+	err := s.db.QueryRowContext(ctx, query, username).Scan(&u.ID, &u.Email, &u.Username, &u.PasswordHash, &u.CreatedAt)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return u, fmt.Errorf("user not found")

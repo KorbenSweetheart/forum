@@ -102,9 +102,18 @@ func HandleGetPost(log *slog.Logger, f *forum.Forum) http.Handler {
 			return
 		}
 
-		data["Post"] = post
 		authUser, isAuthenticated := middleware.GetUser(r.Context())
 		data["CanEdit"] = canEditPost(post.UserID, isAuthenticated, authUser.UserID)
+		if post.Comments != nil {
+			for i := range *post.Comments {
+				comment := &(*post.Comments)[i]
+				comment.CanDelete = canEditPost(comment.AuthorID, isAuthenticated, authUser.UserID)
+			}
+		}
+		if isAuthenticated {
+			annotatePostInteraction(r, f, authUser.UserID, &post)
+		}
+		data["Post"] = post
 
 		RenderPage(log, w, r, f, "pages/post-detail.html", http.StatusOK, post.Title+" | Literary Lions", data)
 	})
@@ -141,14 +150,64 @@ func HandleGetPostReply(log *slog.Logger, f *forum.Forum) http.Handler {
 
 		authUser, isAuthenticated := middleware.GetUser(r.Context())
 		data := map[string]any{
-			"Post":               post,
 			"CanEdit":            canEditPost(post.UserID, isAuthenticated, authUser.UserID),
 			"ParentCommentID":    target.ID,
 			"ReplyToCommentBody": target.Body,
 		}
+		if post.Comments != nil {
+			for i := range *post.Comments {
+				comment := &(*post.Comments)[i]
+				comment.CanDelete = canEditPost(comment.AuthorID, isAuthenticated, authUser.UserID)
+			}
+		}
+		if isAuthenticated {
+			annotatePostInteraction(r, f, authUser.UserID, &post)
+		}
+		data["Post"] = post
 
 		RenderPage(log, w, r, f, "pages/post-detail.html", http.StatusOK, post.Title+" | Literary Lions", data)
 	})
+}
+
+func annotatePostInteraction(r *http.Request, f *forum.Forum, userID int64, post *model.Post) {
+	if post == nil || post.ID == nil {
+		return
+	}
+
+	if reaction, err := f.PostReactionByUser(r.Context(), userID, *post.ID); err == nil {
+		post.CurrentUserReaction = reaction
+	}
+
+	if post.Comments == nil {
+		return
+	}
+
+	for i := range *post.Comments {
+		comment := &(*post.Comments)[i]
+		if comment.AuthorID != nil && *comment.AuthorID == userID {
+			post.HasCurrentUserComment = true
+		}
+
+		if comment.ID != nil {
+			if reaction, err := f.CommentReactionByUser(r.Context(), userID, *comment.ID); err == nil {
+				comment.CurrentUserReaction = reaction
+			}
+		}
+	}
+
+	for i := range *post.Comments {
+		parent := &(*post.Comments)[i]
+		if parent.ID == nil {
+			continue
+		}
+		for j := range *post.Comments {
+			reply := &(*post.Comments)[j]
+			if reply.ParentCommentID != nil && *reply.ParentCommentID == *parent.ID && reply.AuthorID != nil && *reply.AuthorID == userID {
+				parent.HasCurrentUserReply = true
+				break
+			}
+		}
+	}
 }
 
 func HandleGetNewPost(log *slog.Logger, f *forum.Forum) http.Handler {
@@ -278,5 +337,43 @@ func HandlePostUpdatePost(log *slog.Logger, f *forum.Forum) http.Handler {
 		}
 
 		http.Redirect(w, r, "/post/"+updatedPost.Slug, http.StatusSeeOther)
+	})
+}
+
+func HandleDeletePost(log *slog.Logger, f *forum.Forum) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const op = "handlers.HandleDeletePost"
+
+		log := log.With(
+			slog.String("op", op),
+		)
+
+		postSlug := r.PathValue("slug")
+		post, err := f.RetrievePost(r.Context(), nil, &postSlug, nil)
+		if err != nil {
+			log.Error("failed to get post by slug for delete", "slug", postSlug, "error", err)
+			http.Error(w, "Post not found", http.StatusNotFound)
+			return
+		}
+
+		user, isAuthenticated := middleware.GetUser(r.Context())
+		if !canEditPost(post.UserID, isAuthenticated, user.UserID) {
+			log.Warn("user attempted to delete a post they don't own", "userID", user.UserID, "postID", post.ID)
+			http.Error(w, "You don't have permission to delete this post", http.StatusForbidden)
+			return
+		}
+
+		if post.ID == nil {
+			http.Error(w, "invalid post", http.StatusBadRequest)
+			return
+		}
+
+		if err := f.DeletePost(r.Context(), *post.ID); err != nil {
+			log.Error("failed to delete post", "postID", post.ID, "error", err)
+			http.Error(w, "Failed to delete post", http.StatusInternalServerError)
+			return
+		}
+
+		http.Redirect(w, r, "/", http.StatusSeeOther)
 	})
 }

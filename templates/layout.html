@@ -20,7 +20,7 @@
     <header class="forum-header">
         <a href="/" class="home-link">
             <img src="/static/assets/favicon_crown.png" alt="Forum logo" class="forum-logo">
-            <h1 class="forum-title">LIONS | Reading is back</h1>
+            <h1 class="forum-title">LIONS</h1>
         </a>
         <nav class="forum-header-nav" aria-label="Primary">
             <div class="topbar">
@@ -31,8 +31,10 @@
                     <button type="submit" class="search-btn">{{template "search"}}</button>
                 </form>
                 {{if .IsAuthenticated}}
-                <span>{{.AuthUser.Username}}</span>
-                <a href="#">My profile</a>
+                <a href="/profile" class="topbar-link-auth" title="{{.AuthUser.Username}}">
+                    <span class="topbar-link-auth-emoji">{{.AuthUserEmoji}}</span>
+                    <span class="topbar-link-auth-text">{{.AuthUser.Username}}</span>
+                </a>
                 <form action="/logout" method="POST" style="display: inline;">
                     <button type="submit" class="link-button">Logout</button>
                 </form>

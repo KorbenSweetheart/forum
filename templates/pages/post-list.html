@@ -1,14 +1,21 @@
 {{define "content"}}
 {{range .Posts}}
 <article class="post home-post">
+    {{$root := $}}
     <a href="/post/{{.Slug}}" class="post-card-link">
         <h1 class="post-title">{{.Title}}</h1>
     </a>
     {{range .Categories}}
-    <p class="post-tag">{{.Name}}</p>
+    <a href="/?category={{.Slug}}{{if index $root.Request.URL.Query "posts"}}&posts={{index $root.Request.URL.Query "posts" 0}}{{end}}{{if index $root.Request.URL.Query "q"}}&q={{index $root.Request.URL.Query "q" 0}}{{end}}" class="post-tag">{{.Name}}</a>
     {{end}}
     <p class="post-body">{{.Body}}</p>    
     {{template "post-meta" .}}
 </article>
+{{else}}
+<section class="post empty-post-state">
+    <h2 class="post-title">Nothing Yet</h2>
+    <p class="empty-state">Nothing yet under this category 👎</p>
+    <a href="/post/new" class="empty-state-link">Create a new post?</a>
+</section>
 {{end}}
 {{end}}

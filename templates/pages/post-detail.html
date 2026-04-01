@@ -2,7 +2,7 @@
 <article class="post post-detail">
     <h1 class="post-title">{{.Post.Title}}</h1>
     {{range .Post.Categories}}
-    <p class="post-tag">{{.Name}}</p>
+    <a href="/?category={{.Slug}}{{if index $.Request.URL.Query "posts"}}&posts={{index $.Request.URL.Query "posts" 0}}{{end}}{{if index $.Request.URL.Query "q"}}&q={{index $.Request.URL.Query "q" 0}}{{end}}" class="post-tag">{{.Name}}</a>
     {{end}}
     <p class="post-body">{{.Post.Body}}</p>
     {{template "post-meta" .}}
@@ -16,7 +16,9 @@
         <p class="comment-body">{{$parent.Body}}</p>
         {{template "comment-meta" $parent}}
         {{if $.IsAuthenticated}}
-        <p><a href="/post/{{$.Post.Slug}}/comment/{{$parent.ID}}#comment-compose">Reply</a></p>
+        <div class="comment-actions">
+            <a href="/post/{{$.Post.Slug}}/comment/{{$parent.ID}}#comment-compose" class="reply-link"><span class="reply-link-icon" aria-hidden="true">📩</span><span class="reply-link-text">Reply</span></a>
+        </div>
         {{end}}
 
         {{$parentID := derefInt64 $parent.ID}}
