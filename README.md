@@ -152,4 +152,4 @@ forum/
 
 ## License
 
-This project is licensed under the [MIT License](https://gitea.kood.tech/villemiettinen1/forum/src/branch/main/LICENSE.txt).
+This project is licensed under the [MIT License](https://github.com/KorbenSweetheart/forum/blob/main/LICENSE.txt).
