@@ -117,6 +117,9 @@ docker ps -a
 docker logs <container-name>
 ```
 
+## Database structure
+![Entity Relationship Diagram](./ERD.png)
+
 ## Structure
 
 ```text
