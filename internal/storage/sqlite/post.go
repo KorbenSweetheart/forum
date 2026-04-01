@@ -50,6 +50,8 @@ func (s *Storage) buildListCommentsByPostIDsQuery(filter *model.PostFilter, post
 		relation := "author"
 		Fields = append(Fields, aliasColumns("u", model.UsersColumns, &relation)...)
 		Joins = append(Joins, `LEFT JOIN "users" "u" ON "c"."author_id" = "u"."id"`)
+		Fields = append(Fields, `"up"."profile_emoji" as "author__profile_emoji"`)
+		Joins = append(Joins, `LEFT JOIN "user_profiles" "up" ON "u"."id" = "up"."user_id"`)
 	}
 
 	if filter.ShouldIncludeReactionSummary() {
@@ -104,7 +106,7 @@ func (s *Storage) listCommentsByPostIDs(ctx context.Context, filter *model.PostF
 		if filter.ShouldIncludeAuthor() {
 			author := &model.User{}
 			c.Author = author
-			scanTargets = append(scanTargets, &author.ID, &author.Email, &author.Username, &author.CreatedAt)
+			scanTargets = append(scanTargets, &author.ID, &author.Email, &author.Username, &author.CreatedAt, &author.ProfileEmoji)
 		}
 
 		if filter.ShouldIncludeReactionSummary() {
@@ -269,6 +271,8 @@ func appendPostAuthorSelection(fields, joins *[]string) {
 	relation := "author"
 	*fields = append(*fields, aliasColumns("u", model.UsersColumns, &relation)...)
 	*joins = append(*joins, `JOIN "users" "u" ON "p"."author_id" = "u"."id"`)
+	*fields = append(*fields, `"up"."profile_emoji" as "author__profile_emoji"`)
+	*joins = append(*joins, `LEFT JOIN "user_profiles" "up" ON "u"."id" = "up"."user_id"`)
 }
 
 func appendPostReactionSummarySelection(fields, joins, groupBy *[]string, includeComments bool) {
@@ -553,7 +557,7 @@ func (s *Storage) ListPosts(ctx context.Context, filter *model.PostFilter) ([]mo
 		if filter.ShouldIncludeAuthor() {
 			author := &model.User{}
 			p.Author = author
-			scanTargets = append(scanTargets, &author.ID, &author.Email, &author.Username, &author.CreatedAt)
+			scanTargets = append(scanTargets, &author.ID, &author.Email, &author.Username, &author.CreatedAt, &author.ProfileEmoji)
 		}
 
 		if filter.ShouldIncludeReactionSummary() {

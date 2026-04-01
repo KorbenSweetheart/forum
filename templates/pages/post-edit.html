@@ -5,5 +5,8 @@
         {{ template "post-form" . }}
         <button type="submit">Update Post</button>
     </form>
+    <form class="post-delete-form" method="POST" action="/post/{{.Post.Slug}}/delete">
+        <button type="submit" class="post-delete-button">Delete Post</button>
+    </form>
 </section>
 {{ end }}

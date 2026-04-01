@@ -37,17 +37,20 @@ func (r *Router) Handler() http.Handler {
 
 	// Authenticated routes
 	authenticated := middleware.NewAuthMiddleware(r.log, r.f)
+	mux.Handle("GET /profile", authenticated(handlers.HandleProfile(r.log, r.f)))
+	mux.Handle("POST /profile", authenticated(handlers.HandleProfile(r.log, r.f)))
 	mux.Handle("GET /post/new", authenticated(handlers.HandleGetNewPost(r.log, r.f)))
 	mux.Handle("POST /post/new", authenticated(handlers.HandleCreateNewPost(r.log, r.f)))
 	mux.Handle("GET /post/{slug}/edit", authenticated(handlers.HandleGetUpdatePost(r.log, r.f)))
 	mux.Handle("GET /post/{slug}/comment/{commentID}", authenticated(handlers.HandleGetPostReply(r.log, r.f)))
 	mux.Handle("POST /post/{slug}/edit", authenticated(handlers.HandlePostUpdatePost(r.log, r.f)))
+	mux.Handle("POST /post/{slug}/delete", authenticated(handlers.HandleDeletePost(r.log, r.f)))
 	mux.Handle("POST /post/{slug}/comment", authenticated(handlers.HandleComment(r.log, r.f)))
 	mux.Handle("POST /posts/{slug}/like", authenticated(handlers.HandlePostLike(r.log, r.f)))
 	mux.Handle("POST /posts/{slug}/dislike", authenticated(handlers.HandlePostDislike(r.log, r.f)))
 	mux.Handle("POST /comments/{id}/like", authenticated(handlers.HandleCommentLike(r.log, r.f)))
 	mux.Handle("POST /comments/{id}/dislike", authenticated(handlers.HandleCommentDislike(r.log, r.f)))
-	mux.Handle("DELETE /comment/{id}", authenticated(handlers.HandleDeleteComment(r.log, r.f)))
+	mux.Handle("POST /comment/{id}/delete", authenticated(handlers.HandleDeleteComment(r.log, r.f)))
 
 	requestID := middleware.NewReqIDMiddleware(r.log)
 	logging := middleware.NewLoggingMiddleware(r.log)

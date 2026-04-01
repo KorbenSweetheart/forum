@@ -3,7 +3,7 @@
     --bold-pink: #c70f5f;
     --bold-teal: #118b9a;
     --bold-yellow: #f7b733;
-    --bold-brown: #9a6f3f;
+    --bold-brown: #6f4520;
     --bold-plum: #7c2d59;
 
     /* Cover Background Colors */
@@ -234,7 +234,7 @@ body:not(.cover-page)::after {
     overflow: hidden;
     height: 52px;
     padding: 0 1.15rem;
-    background: var(--bold-yellow);
+    background: var(--white);
     text-overflow: ellipsis;
     white-space: nowrap;
     transform: rotate(1.5deg);
@@ -260,8 +260,8 @@ body:not(.cover-page)::after {
     height: 52px;
     box-sizing: border-box;
     padding: 0 1.15rem;
-    background: var(--white);
-    color: #1f2937;
+    background: var(--bold-brown);
+    color: var(--white);
     line-height: 1;
     transform: rotate(-1.5deg);
 }
@@ -406,9 +406,6 @@ body:not(.cover-page)::after {
     font-size: 1rem;
     letter-spacing: 0.05em;
     text-transform: uppercase;
-}
-
-.forum-sidebar-heading {
     margin-bottom: 0;
 }
 
@@ -469,6 +466,16 @@ body:not(.cover-page)::after {
     box-shadow: 6px 6px 0 var(--black);
 }
 
+.forum-sidebar li:nth-child(odd) .forum-sidebar-control.is-active {
+    background: var(--bold-pink);
+    color: var(--white);
+}
+
+.forum-sidebar li:nth-child(even) .forum-sidebar-control.is-active {
+    background: var(--bold-pink);
+    color: var(--white);
+}
+
 .forum-main {
     min-width: 0;
     flex: 1;
@@ -485,9 +492,7 @@ body:not(.cover-page)::after {
 .auth-panel,
 .error-content,
 .profile-card,
-.profile-stat,
-.profile-bio,
-.profile-links {
+.profile-stat {
     background: var(--white);
     border: var(--border-width) solid var(--black);
     box-shadow: var(--shadow-offset) var(--shadow-offset) 0 var(--black);
@@ -601,12 +606,44 @@ body:not(.cover-page)::after {
     text-transform: uppercase;
 }
 
+.post-pill-author {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    width: fit-content;
+    max-width: 100%;
+}
+
+.post-pill-edit {
+    display: inline-flex;
+    align-items: center;
+    min-height: 52px;
+    padding: 0 1rem;
+    transform: rotate(1.5deg);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.post-pill-edit:hover {
+    transform: translate(-2px, -2px) rotate(1.5deg);
+    box-shadow: 6px 6px 0 var(--black);
+}
+
 .post-pill-emoji {
     font-size: 1rem;
 }
 
 .post-pill-text {
     font-size: 1.1rem;
+}
+
+.post-edit-link {
+    display: inline-flex;
+    align-items: center;
+    font-family: var(--body-font);
+    font-size: 1.1rem;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    text-transform: uppercase;
 }
 
 .post-reactions {
@@ -625,9 +662,37 @@ body:not(.cover-page)::after {
 
 .reaction-button {
     padding: 0.75rem 1rem;
+    border: var(--border-width) solid var(--black);
     box-shadow: 4px 4px 0 var(--black);
+    color: var(--black);
+    background: var(--white);
+    font-family: var(--body-font);
     font-size: 1.1rem;
     line-height: 1;
+}
+
+.reaction-button.like.is-active-like {
+    background: var(--bold-pink);
+    color: var(--white);
+}
+
+.reaction-button.dislike.is-active-dislike {
+    background: var(--bold-teal);
+    color: var(--black);
+}
+
+.reaction-button.comicon.is-active-comment {
+    background: var(--bold-yellow);
+}
+
+.reaction-button-delete {
+    display: inline-grid;
+    place-items: center;
+    width: 54px;
+    height: 54px;
+    padding: 0;
+    background: var(--bold-brown);
+    color: var(--white);
 }
 
 .post-reactions > form:nth-child(odd) .reaction-button,
@@ -680,6 +745,10 @@ body:not(.cover-page)::after {
     margin-top: 18px;
 }
 
+.comment-actions + .comment.reply {
+    margin-top: 26px;
+}
+
 .comment {
     padding: 18px;
     background: #fff7df;
@@ -698,9 +767,57 @@ body:not(.cover-page)::after {
     line-height: 1.6;
 }
 
+.reply-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 14px;
+    padding: 0.72rem 1rem;
+    background: var(--bold-yellow);
+    border: var(--border-width) solid var(--black);
+    box-shadow: 4px 4px 0 var(--black);
+    font-family: var(--body-font);
+    font-size: 1rem;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    text-transform: uppercase;
+    transform: rotate(-1deg);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.reply-link:hover {
+    transform: translate(-2px, -2px) rotate(-1deg);
+    box-shadow: 6px 6px 0 var(--black);
+}
+
+.reply-link-icon {
+    font-size: 1.15rem;
+    line-height: 1;
+}
+
+.reply-link-text {
+    transform: translateY(1px);
+}
+
 .comment-form {
     display: grid;
     gap: 12px;
+}
+
+.comment-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 14px;
+}
+
+.comment-delete-form {
+    margin: 0;
+}
+
+.comment-delete-icon {
+    width: 20px;
+    height: 20px;
 }
 
 /* Forms */
@@ -738,13 +855,109 @@ body:not(.cover-page)::after {
     gap: 16px;
 }
 
+.post-delete-form {
+    margin-top: 18px;
+}
+
+.post-delete-button {
+    background: var(--bold-brown);
+    color: var(--white);
+}
+
 .post-editor-note {
     margin: 0 0 18px;
     line-height: 1.6;
 }
 
+.category-picker-note {
+    margin: -6px 0 2px;
+    font-size: 0.95rem;
+}
+
 .post-editor-textarea {
     min-height: 18rem;
+}
+
+.category-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.category-chip {
+    position: relative;
+    display: inline-flex;
+}
+
+.category-chip input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.category-chip-label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 0.48rem 0.9rem;
+    border: var(--border-width) solid var(--black);
+    background: var(--white);
+    box-shadow: 4px 4px 0 var(--black);
+    font-family: var(--body-font);
+    font-size: 0.78rem;
+    letter-spacing: 0.06em;
+    line-height: 1;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+
+.category-chip:nth-child(odd) .category-chip-label {
+    transform: rotate(-1.5deg);
+}
+
+.category-chip:nth-child(even) .category-chip-label {
+    transform: rotate(1.5deg);
+}
+
+.category-chip:hover .category-chip-label {
+    box-shadow: 6px 6px 0 var(--black);
+}
+
+.category-chip:nth-child(odd):hover .category-chip-label {
+    transform: translate(-2px, -2px) rotate(-1.5deg);
+}
+
+.category-chip:nth-child(even):hover .category-chip-label {
+    transform: translate(-2px, -2px) rotate(1.5deg);
+}
+
+.category-chip input:checked + .category-chip-label {
+    background: var(--bold-yellow);
+    padding-left: 0.78rem;
+    box-shadow: 8px 8px 0 var(--black);
+}
+
+.category-chip:nth-child(2n) input:checked + .category-chip-label {
+    background: var(--bold-pink);
+    color: var(--white);
+}
+
+.category-chip:nth-child(3n) input:checked + .category-chip-label {
+    background: var(--bold-teal);
+}
+
+.category-chip input:checked + .category-chip-label::before {
+    content: "✔";
+    margin-right: 0.45rem;
+    font-size: 0.85rem;
+    line-height: 1;
+}
+
+.category-chip input:focus-visible + .category-chip-label {
+    outline: 3px solid var(--black);
+    outline-offset: 3px;
 }
 
 label {
@@ -805,18 +1018,20 @@ button:hover {
 .profile-page {
     display: grid;
     gap: 24px;
-    max-width: 980px;
+    max-width: 760px;
 }
 
-.profile-card,
-.profile-bio,
-.profile-links {
+.profile-card {
     padding: 24px;
+}
+
+.profile-card {
+    transform: rotate(-1deg);
 }
 
 .profile-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
 }
 
@@ -834,10 +1049,72 @@ button:hover {
 }
 
 .profile-stat span,
-.profile-card p,
-.profile-bio p,
-.profile-links p {
+.profile-card p {
     line-height: 1.6;
+}
+
+.profile-emoji-form {
+    display: grid;
+    gap: 14px;
+    margin-top: 20px;
+    justify-items: start;
+}
+
+.profile-emoji-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.profile-emoji-option {
+    position: relative;
+    display: inline-flex;
+}
+
+.profile-emoji-option input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.profile-emoji-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 54px;
+    height: 54px;
+    background: var(--white);
+    border: var(--border-width) solid var(--black);
+    box-shadow: 4px 4px 0 var(--black);
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.profile-emoji-option:nth-child(odd) .profile-emoji-chip {
+    transform: rotate(-2deg);
+}
+
+.profile-emoji-option:nth-child(even) .profile-emoji-chip {
+    transform: rotate(2deg);
+}
+
+.profile-emoji-option:hover .profile-emoji-chip {
+    box-shadow: 6px 6px 0 var(--black);
+}
+
+.profile-emoji-option:nth-child(odd):hover .profile-emoji-chip {
+    transform: translate(-2px, -2px) rotate(-2deg);
+}
+
+.profile-emoji-option:nth-child(even):hover .profile-emoji-chip {
+    transform: translate(-2px, -2px) rotate(2deg);
+}
+
+.profile-emoji-option input:checked + .profile-emoji-chip {
+    background: var(--bold-yellow);
+    box-shadow: 7px 7px 0 var(--black);
 }
 
 /* Auth Layout Overrides */
@@ -913,11 +1190,6 @@ body:has(.auth-panel) .forum-footer {
     position: fixed;
     z-index: 0;
     pointer-events: none;
-}
-
-.cover-shape-top,
-.cover-shape-bottom {
-    display: none;
 }
 
 .cover-shape-center {
@@ -1060,14 +1332,7 @@ body:has(.auth-panel) .forum-footer {
     transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
-.button-link-alt {
-    background: var(--bold-yellow);
-    color: var(--black);
-    transform: rotate(1.5deg);
-}
-
-.button-link:hover,
-.button-link-alt:hover {
+.button-link:hover {
     transform: translate(-2px, -2px) rotate(0deg);
     box-shadow: 12px 12px 0 var(--black);
 }
@@ -1165,10 +1430,8 @@ body:has(.auth-panel) .forum-footer {
         flex-direction: column;
     }
 
-    .forum-side-nav {
-        position: static;
-        width: 100%;
-        flex-basis: auto;
+    body:has(.profile-page) .forum-side-nav {
+        display: none;
     }
 
     .forum-sidebar {

@@ -173,7 +173,12 @@ func HandleDeleteComment(log *slog.Logger, f *forum.Forum) http.Handler {
 			return
 		}
 
-		http.Redirect(w, r, r.URL.Path, http.StatusSeeOther)
+		if ref := r.Referer(); ref != "" {
+			http.Redirect(w, r, ref, http.StatusSeeOther)
+			return
+		}
+
+		http.Redirect(w, r, "/", http.StatusSeeOther)
 
 	})
 }

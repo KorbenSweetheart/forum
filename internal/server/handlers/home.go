@@ -39,6 +39,9 @@ func HandleHome(log *slog.Logger, f *forum.Forum) http.Handler {
 		postItems := make([]PostListItem, 0, len(posts))
 		for _, post := range posts {
 			canEdit := canEditPost(post.UserID, isAuthenticated, authUser.UserID)
+			if isAuthenticated {
+				annotatePostInteraction(r, f, authUser.UserID, &post)
+			}
 			postItems = append(postItems, PostListItem{Post: post, CanEdit: canEdit})
 		}
 

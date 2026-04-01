@@ -2,6 +2,7 @@ package sqlite
 
 import (
 	"context"
+	"database/sql"
 	"forum/internal/model"
 	"log/slog"
 )
@@ -73,4 +74,13 @@ func (s *Storage) RemoveComment(ctx context.Context, commentId int64) error {
 	s.log.Debug("comment removed", slog.String("op", op), slog.Int64("commentId", commentId))
 
 	return nil
+}
+
+func (s *Storage) CountCommentsByUser(ctx context.Context, userID int64) (int, error) {
+	var count int
+	err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM comments WHERE author_id = ?`, userID).Scan(&count)
+	if err != nil && err != sql.ErrNoRows {
+		return 0, err
+	}
+	return count, nil
 }
