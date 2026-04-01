@@ -47,6 +47,7 @@ html {
 
 body {
     min-height: 100vh;
+    min-height: 100dvh;
     margin: 0;
     color: var(--black);
     background: var(--off-white);
@@ -299,7 +300,8 @@ body:not(.cover-page)::after {
     position: relative;
     z-index: 1;
     width: min(calc(100% - 32px), var(--container-width));
-    margin: auto auto 40px;
+    margin: 0 auto 40px;
+    margin-top: auto;
 }
 
 .forum-footer-divider {
@@ -366,12 +368,12 @@ body:not(.cover-page)::after {
 .forum-side-nav {
     position: relative;
     flex: 0 0 var(--sidebar-width);
+    align-self: flex-start;
 }
 
 .forum-sidebar {
-    position: fixed;
+    position: sticky;
     top: var(--sticky-top);
-    left: max(16px, calc(50% - (var(--container-width) / 2)));
     width: var(--sidebar-width);
     padding: 24px;
     display: flex;
