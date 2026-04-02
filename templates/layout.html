@@ -31,9 +31,8 @@
                     <button type="submit" class="search-btn">{{template "search"}}</button>
                 </form>
                 {{if .IsAuthenticated}}
-                <a href="/profile" class="topbar-link-auth" title="{{.AuthUser.Username}}">
-                    <span class="topbar-link-auth-emoji">{{.AuthUserEmoji}}</span>
-                    <span class="topbar-link-auth-text">{{.AuthUser.Username}}</span>
+                <a href="/profile/{{.AuthUser.ProfileSlug}}" title="My Profile">
+                    <span class="topbar-link-auth-text">My Profile</span>
                 </a>
                 <form action="/logout" method="POST" style="display: inline;">
                     <button type="submit" class="link-button">Logout</button>

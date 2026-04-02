@@ -1,30 +1,31 @@
 {{define "content"}}
 <section class="profile-page">
     <section class="profile-card">
-        <h2>{{.ProfileEmoji}} {{.ProfileUser.Username}}</h2>
-        <p>{{.ProfileUser.Email}}</p>
-        <p>Member since {{.ProfileUser.CreatedAt.Format "January 2006"}}</p>
-        <form class="profile-emoji-form" method="POST" action="/profile">
-            <div class="profile-emoji-picker" role="group" aria-label="Profile emoji">
-                {{range .EmojiOptions}}
-                <label class="profile-emoji-option">
-                    <input type="radio" name="profile_emoji" value="{{.}}" {{if eq $.ProfileEmoji .}}checked{{end}}>
-                    <span class="profile-emoji-chip">{{.}}</span>
-                </label>
-                {{end}}
+        <h2>{{.Profile.User.ProfileEmoji}} {{.Profile.User.Username}}</h2>
+        <p>{{.Profile.User.Email}}</p>
+        <p>Member since {{.Profile.User.CreatedAt.Format "January 2006"}}</p>
+
+         <section class="profile-section">
+            <h3>About Me</h3>
+
+            <p>{{.Profile.User.About}}</p>
+
+            {{ if .CanEdit }}
+            <div class="post-pill">
+                <a href="/profile/{{.Profile.Slug}}/edit">Edit profile</a>
             </div>
-            <button type="submit">Change Avatar Emoji</button>
-        </form>
+            {{ end }}
+        </section>
     </section>
 
     <section class="profile-grid">
         <article class="profile-stat">
             <strong>Posts</strong>
-            <span>{{.PostCount}}</span>
+            <span>{{.Profile.PostCount}}</span>
         </article>
         <article class="profile-stat">
             <strong>Comments</strong>
-            <span>{{.CommentCount}}</span>
+            <span>{{.Profile.CommentsCount}}</span>
         </article>
     </section>
 </section>

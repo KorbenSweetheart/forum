@@ -20,11 +20,7 @@ func handlePostReaction(log *slog.Logger, f *forum.Forum, reactionType string) h
 			slog.String("reactionType", reactionType),
 		)
 
-		user, ok := middleware.GetUser(r.Context())
-		if !ok {
-			http.Redirect(w, r, "/login?next="+r.URL.Path, http.StatusSeeOther)
-			return
-		}
+		user, _ := middleware.GetUser(r.Context())
 
 		slug := r.PathValue("slug")
 		post, err := f.RetrievePost(r.Context(), nil, &slug, nil)
@@ -327,6 +323,14 @@ func HandlePostUpdatePost(log *slog.Logger, f *forum.Forum) http.Handler {
 			} else {
 				log.Warn("invalid category ID submitted during post update", "categoryValue", cat, "error", err)
 			}
+		}
+
+		if len(categories) == 0 {
+			categories = append(categories, int64(1))
+			// Or display an error
+			// log.Warn("user attempted to update post without categories", "postID", post.ID)
+			// http.Error(w, "At least one category must be selected.", http.StatusBadRequest)
+			// return
 		}
 
 		updatedPost, err := f.UpdatePost(r.Context(), *post.ID, title, body, categories)

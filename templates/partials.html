@@ -1,7 +1,9 @@
 {{define "post-meta"}}
 <div class="post-meta">
     {{ with .Post}}
-    <span class="post-pill post-pill-author"><span class="post-pill-emoji">{{if and .Author .Author.ProfileEmoji}}{{.Author.ProfileEmoji}}{{else}}👑{{end}}</span> <span class="post-pill-text">{{if .Author}}{{.Author.Username}}{{else}}Unknown{{end}}</span></span>
+    <a href="/profile/{{.Author.Username}}">
+        <span class="post-pill post-pill-author"><span class="post-pill-emoji">{{if and .Author .Author.ProfileEmoji}}{{.Author.ProfileEmoji}}{{else}}👑{{end}}</span> <span class="post-pill-text">{{if .Author}}{{.Author.Username}}{{else}}Unknown{{end}}</span></span>
+    </a>
 
     <div class="post-reactions" aria-label="Post reactions">
         <form method="POST" action="/posts/{{.Slug}}/like" style="display:inline;">
@@ -31,8 +33,9 @@
 
 {{define "comment-meta"}}
 <div class="post-meta">
-    <span class="post-pill post-pill-author"><span class="post-pill-emoji">{{if and .Author .Author.ProfileEmoji}}{{.Author.ProfileEmoji}}{{else}}👑{{end}}</span> <span class="post-pill-text">{{if .Author}}{{.Author.Username}}{{else}}Unknown{{end}}</span></span>
-
+    <a href="/profile/{{.Author.Username}}">
+        <span class="post-pill post-pill-author"><span class="post-pill-emoji">{{if and .Author .Author.ProfileEmoji}}{{.Author.ProfileEmoji}}{{else}}👑{{end}}</span> <span class="post-pill-text">{{if .Author}}{{.Author.Username}}{{else}}Unknown{{end}}</span></span>
+    </a>
     <div class="post-reactions" aria-label="Comment reactions">
         <form method="POST" action="/comments/{{.ID}}/like" style="display:inline;">
             <button type="submit" class="reaction-button like{{if eq .CurrentUserReaction "like"}} is-active-like{{end}}">👍 {{if .ReactionSummary}}{{.Likes}}{{else}}0{{end}}</button>

@@ -1,0 +1,44 @@
+{{define "content"}}
+<section class="profile-page">
+    <section class="profile-card">
+        <h2>{{.Profile.User.ProfileEmoji}} {{.Profile.User.Username}}</h2>
+        <p>{{.Profile.User.Email}}</p>
+        <p>Member since {{.Profile.User.CreatedAt.Format "January 2006"}}</p>
+
+         <section class="profile-section">
+            <h3>About Me</h3>
+
+            {{if .CanEdit}}
+            <form method="POST" action="/profile/{{.Profile.Slug}}/edit/about">
+                <textarea name="about" rows="4">{{.Profile.User.About}}</textarea>
+                <button type="submit">Save</button>
+            </form>
+            {{end}}
+        </section>
+        {{ if .CanEdit }}
+        <form class="profile-emoji-form" method="POST" action="/profile/{{.Profile.Slug}}/edit/emoji">
+            <div class="profile-emoji-picker" role="group" aria-label="Profile emoji">
+                {{range .EmojiOptions}}
+                <label class="profile-emoji-option">
+                    <input type="radio" name="profile_emoji" value="{{.}}" {{if eq $.ProfileEmoji .}}checked{{end}}>
+                    <span class="profile-emoji-chip">{{.}}</span>
+                </label>
+                {{end}}
+            </div>
+            <button type="submit">Change Avatar Emoji</button>
+        </form>
+        {{ end }}
+    </section>
+
+    <section class="profile-grid">
+        <article class="profile-stat">
+            <strong>Posts</strong>
+            <span>{{.Profile.PostCount}}</span>
+        </article>
+        <article class="profile-stat">
+            <strong>Comments</strong>
+            <span>{{.Profile.CommentsCount}}</span>
+        </article>
+    </section>
+</section>
+{{end}}

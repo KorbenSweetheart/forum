@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"strings"
 )
 
 type SessionProvider interface {
@@ -56,9 +57,10 @@ func NewSessionLoaderMiddleware(log *slog.Logger, provider SessionProvider) func
 			}
 
 			user := model.AuthUser{
-				UserID:   userID,
-				Username: username,
-				SessID:   cookie.Value,
+				UserID:      userID,
+				Username:    username,
+				ProfileSlug: strings.ToLower(username),
+				SessID:      cookie.Value,
 			}
 
 			ctx := context.WithValue(r.Context(), UserContextKey, user)
@@ -77,7 +79,17 @@ func NewAuthMiddleware(log *slog.Logger, provider SessionProvider) func(next htt
 
 			_, ok := GetUser(r.Context())
 			if !ok {
-				loginURL := "/login?next=" + url.QueryEscape(r.RequestURI)
+				nextPath := r.RequestURI
+				if r.Method != http.MethodGet {
+					nextPath = "/"
+					if ref := r.Referer(); ref != "" {
+						if parsed, err := url.Parse(ref); err == nil && parsed.Path != "" {
+							nextPath = parsed.Path
+						}
+					}
+				}
+
+				loginURL := "/login?next=" + url.QueryEscape(nextPath)
 
 				log.Debug("redirecting to login page: ", slog.String("loginURL", loginURL))
 				http.Redirect(w, r, loginURL, http.StatusSeeOther)

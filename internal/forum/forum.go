@@ -302,35 +302,68 @@ func (f *Forum) DeletePost(ctx context.Context, id int64) error {
 	return nil
 }
 
-func (f *Forum) User(ctx context.Context, id int64) (model.User, error) {
-	user, err := f.storage.User(ctx, id)
+func (f *Forum) UserProfile(ctx context.Context, slug string) (model.Profile, error) {
+	const op = "forum.Profile"
+	log := slog.With(slog.String("op", op))
+
+	username := strings.ToUpper(string(slug[0])) + slug[1:]
+	user, err := f.storage.UserByUsername(ctx, username)
 	if err != nil {
-		return model.User{}, fmt.Errorf("failed to get user: %w", err)
+		return model.Profile{}, fmt.Errorf("failed to get user profile: %w", err)
 	}
-	return user, nil
+
+	commentsCount, err := f.storage.CountCommentsByUser(ctx, user.ID)
+	if err != nil {
+		return model.Profile{}, fmt.Errorf("failed to count user comments: %w", err)
+	}
+
+	filter := &model.PostFilter{
+		UserID: &user.ID,
+	}
+
+	posts, err := f.storage.ListPosts(ctx, filter)
+	if err != nil {
+		return model.Profile{}, fmt.Errorf("failed to get all posts: %w", err)
+	}
+
+	profile := model.Profile{
+		User:          user,
+		Slug:          slug,
+		CommentsCount: commentsCount,
+		PostCount:     len(posts),
+	}
+
+	log.Debug("user profile retrieved successfully ", slog.String("name", username))
+
+	return profile, nil
 }
 
-func (f *Forum) UserAbout(ctx context.Context, id int64) (string, error) {
-	about, err := f.storage.UserAbout(ctx, id)
-	if err != nil {
-		return "", fmt.Errorf("failed to get user about: %w", err)
-	}
-	return about, nil
-}
-
-func (f *Forum) UpdateUserAbout(ctx context.Context, id int64, about string) error {
-	if err := f.storage.UpdateUserAbout(ctx, id, strings.TrimSpace(about)); err != nil {
+func (f *Forum) UpdateUserAbout(ctx context.Context, userID int64, about string) error {
+	if err := f.storage.UpdateUserAbout(ctx, userID, strings.TrimSpace(about)); err != nil {
 		return fmt.Errorf("failed to update user about: %w", err)
 	}
 	return nil
 }
 
-func (f *Forum) CountCommentsByUser(ctx context.Context, id int64) (int, error) {
-	count, err := f.storage.CountCommentsByUser(ctx, id)
-	if err != nil {
-		return 0, fmt.Errorf("failed to count user comments: %w", err)
+var allowedProfileEmojis = map[string]struct{}{
+	"👑":  {},
+	"🦁":  {},
+	"📚":  {},
+	"✍️": {},
+	"🔥":  {},
+	"🌞":  {},
+	"⭐":  {},
+	"🪶":  {},
+}
+
+func (f *Forum) UpdateUserProfileEmoji(ctx context.Context, id int64, emoji string) error {
+	if _, ok := allowedProfileEmojis[emoji]; !ok {
+		return fmt.Errorf("invalid profile emoji")
 	}
-	return count, nil
+	if err := f.storage.UpdateUserProfileEmoji(ctx, id, emoji); err != nil {
+		return fmt.Errorf("failed to update user profile emoji: %w", err)
+	}
+	return nil
 }
 
 func (f *Forum) PostReactionByUser(ctx context.Context, userID, postID int64) (string, error) {
@@ -347,35 +380,6 @@ func (f *Forum) CommentReactionByUser(ctx context.Context, userID, commentID int
 		return "", fmt.Errorf("failed to get user comment reaction: %w", err)
 	}
 	return reaction, nil
-}
-
-var allowedProfileEmojis = map[string]struct{}{
-	"👑":  {},
-	"🦁":  {},
-	"📚":  {},
-	"✍️": {},
-	"🔥":  {},
-	"🌞":  {},
-	"⭐":  {},
-	"🪶":  {},
-}
-
-func (f *Forum) UserProfileEmoji(ctx context.Context, id int64) (string, error) {
-	emoji, err := f.storage.UserProfileEmoji(ctx, id)
-	if err != nil {
-		return "", fmt.Errorf("failed to get user profile emoji: %w", err)
-	}
-	return emoji, nil
-}
-
-func (f *Forum) UpdateUserProfileEmoji(ctx context.Context, id int64, emoji string) error {
-	if _, ok := allowedProfileEmojis[emoji]; !ok {
-		return fmt.Errorf("invalid profile emoji")
-	}
-	if err := f.storage.UpdateUserProfileEmoji(ctx, id, emoji); err != nil {
-		return fmt.Errorf("failed to update user profile emoji: %w", err)
-	}
-	return nil
 }
 
 func (f *Forum) UpdatePost(ctx context.Context, id int64, title string, body string, categories []int64) (model.Post, error) {
