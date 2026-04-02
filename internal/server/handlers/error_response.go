@@ -68,3 +68,9 @@ func RenderErrorPage(log *slog.Logger, w http.ResponseWriter, r *http.Request, f
 func RenderMethodNotAllowed(log *slog.Logger, w http.ResponseWriter, r *http.Request, f *forum.Forum) {
 	RenderErrorPage(log, w, r, f, http.StatusMethodNotAllowed, fmt.Sprintf("Method %s is not allowed on this endpoint.", r.Method))
 }
+
+func RenderNotFound(log *slog.Logger, f *forum.Forum) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		RenderErrorPage(log, w, r, f, http.StatusNotFound, "")
+	})
+}

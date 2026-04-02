@@ -1,63 +1,34 @@
 package server
 
 import (
-	"bytes"
 	"forum/internal/forum"
 	"forum/internal/server/handlers"
 	"log/slog"
 	"net/http"
 )
 
-type bufferedResponseWriter struct {
-	headers     http.Header
-	statusCode  int
-	wroteHeader bool
-	body        bytes.Buffer
+// statusInterceptWriter forwards all writes to the underlying ResponseWriter
+// transparently, except that a 405 Method Not Allowed response is intercepted
+// so that wrapGracefulErrors can replace it with a styled error page.
+type statusInterceptWriter struct {
+	http.ResponseWriter
+	interceptedCode int
 }
 
-func newBufferedResponseWriter() *bufferedResponseWriter {
-	return &bufferedResponseWriter{
-		headers: make(http.Header),
-	}
-}
-
-func (w *bufferedResponseWriter) Header() http.Header {
-	return w.headers
-}
-
-func (w *bufferedResponseWriter) WriteHeader(statusCode int) {
-	if w.wroteHeader {
+func (w *statusInterceptWriter) WriteHeader(code int) {
+	if code == http.StatusMethodNotAllowed {
+		w.interceptedCode = code
 		return
 	}
-	w.wroteHeader = true
-	w.statusCode = statusCode
+	w.ResponseWriter.WriteHeader(code)
 }
 
-func (w *bufferedResponseWriter) Write(p []byte) (int, error) {
-	if !w.wroteHeader {
-		w.WriteHeader(http.StatusOK)
+func (w *statusInterceptWriter) Write(p []byte) (int, error) {
+	if w.interceptedCode != 0 {
+		// Discard the mux's plain-text body; the error page will be written instead.
+		return len(p), nil
 	}
-	return w.body.Write(p)
-}
-
-func (w *bufferedResponseWriter) StatusCode() int {
-	if !w.wroteHeader {
-		return http.StatusOK
-	}
-	return w.statusCode
-}
-
-func (w *bufferedResponseWriter) FlushTo(dst http.ResponseWriter) {
-	for k, values := range w.headers {
-		for _, v := range values {
-			dst.Header().Add(k, v)
-		}
-	}
-
-	dst.WriteHeader(w.StatusCode())
-	if w.body.Len() > 0 {
-		_, _ = dst.Write(w.body.Bytes())
-	}
+	return w.ResponseWriter.Write(p)
 }
 
 func wrapGracefulErrors(log *slog.Logger, f *forum.Forum, next http.Handler) http.Handler {
@@ -69,15 +40,11 @@ func wrapGracefulErrors(log *slog.Logger, f *forum.Forum, next http.Handler) htt
 			}
 		}()
 
-		buffered := newBufferedResponseWriter()
-		next.ServeHTTP(buffered, r)
+		iw := &statusInterceptWriter{ResponseWriter: w}
+		next.ServeHTTP(iw, r)
 
-		switch buffered.StatusCode() {
-		case http.StatusNotFound, http.StatusMethodNotAllowed:
-			handlers.RenderErrorPage(log, w, r, f, buffered.StatusCode(), "")
-			return
-		default:
-			buffered.FlushTo(w)
+		if iw.interceptedCode != 0 {
+			handlers.RenderErrorPage(log, w, r, f, iw.interceptedCode, "")
 		}
 	})
 }
