@@ -4,70 +4,71 @@ CREATE TABLE
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         email TEXT NOT NULL UNIQUE,
         username TEXT NOT NULL UNIQUE,
+        about TEXT NOT NULL DEFAULT '',
+        profile_emoji TEXT NOT NULL DEFAULT '👑',
         password_hash TEXT NOT NULL,
         created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
 
-CREATE TABLE
-    IF NOT EXISTS user_profiles (
-        user_id INTEGER PRIMARY KEY,
-        about TEXT NOT NULL DEFAULT '',
-        profile_emoji TEXT NOT NULL DEFAULT '👑',
-        FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
-    );
-
+-- pw: LionKing // Rounds (Cost Factor): 9
 INSERT
-OR IGNORE INTO users (id, email, username, password_hash)
+OR IGNORE INTO users (id, email, username, about, profile_emoji, password_hash)
 VALUES
     (
         1,
         'simba@lions.com',
         'Simba',
+        'Former wanderer returned to fulfill my role in the Circle of Life. 
+        I am particularly interested in literature exploring the burdens of leadership, 
+        the weight of ancestral legacy, and the necessity of confronting one''s past to secure the future.',
+        '🦁',
         '$2a$09$vMFUv9zAeXTcUUDJ4mq3ruOZpQA0IFqZGvR0IPp7ekpT8jHHrGvsK'
     );
 
--- pw: LionKing // Rounds (Cost Factor): 9
+-- pw: Timon // Rounds (Cost Factor): 9
 INSERT
-OR IGNORE INTO users (id, email, username, password_hash)
+OR IGNORE INTO users (id, email, username, about, profile_emoji, password_hash)
 VALUES
     (
         2,
         'timon@friends.com',
         'Timon',
+        'The visionary behind the "Hakuna Matata" philosophy. 
+        I specialize in avoiding responsibility and finding the finest gourmet grubs in the jungle. 
+        If a book doesn’t have a happy ending or a snappy catchphrase, I probably won''t finish it.',
+        '🦝',
         '$2a$09$VbVta1OMhUW69w/yDk81ZuKMHsM8YL1Ao9Bqrx5Y.4.IEo8S2x0b2'
     );
 
 -- pw: Pumbaa // Rounds (Cost Factor): 9
 INSERT
-OR IGNORE INTO users (id, email, username, password_hash)
+OR IGNORE INTO users (id, email, username, about, profile_emoji, password_hash)
 VALUES
     (
         3,
         'pumbaa@friends.com',
         'Pumbaa',
+        'A loyal friend with a sensitive soul and a bit of a gas problem. 
+        I appreciate stories about outcasts finding a place where they belong. 
+        I may look tough, but I’ve been known to shed a tear over a well-written biography.',
+        '🐗',
         '$2a$09$IXS1HYf.Nx0/FNT9FIOn8ufmO3045z3cr4EGgROODwQcddxJTy3PO'
     );
 
--- pw: Timon // Rounds (Cost Factor): 9
+-- pw: edhyena
 INSERT
-OR IGNORE INTO users (id, email, username, password_hash)
+OR IGNORE INTO users (id, email, username, about, profile_emoji, password_hash)
 VALUES
     (
         4,
         'ed@hyenas.com',
         'Ed',
+        '<em>Hee-hee-hee-ha-ha!</em> [Aggressive tongue lolling]. 
+        <em>Cackles hysterically while chewing on the "Edit Profile" button.</em>',
+        '🐾',
         '$2a$09$.D66owVJAGYqc37WBuHiPe/Q6GZLlL3Dbq43YJs9bD.iXdZw0nGpq'
     );
 
-INSERT OR IGNORE INTO user_profiles (user_id, about, profile_emoji)
-VALUES
-    (1, 'Future king, reader, and defender of the Pride Lands.', '👑'),
-    (2, 'Small voice, big opinions, loyal to my friends.', '✍️'),
-    (3, 'Hakuna Matata enthusiast and honest book recommender.', '📚'),
-    (4, 'Laugh first, explain later.', '🔥');
-
-
--- pw: edhyena
 -- Sessions
 CREATE TABLE
     IF NOT EXISTS sessions (

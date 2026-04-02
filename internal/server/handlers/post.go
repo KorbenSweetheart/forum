@@ -20,11 +20,7 @@ func handlePostReaction(log *slog.Logger, f *forum.Forum, reactionType string) h
 			slog.String("reactionType", reactionType),
 		)
 
-		user, ok := middleware.GetUser(r.Context())
-		if !ok {
-			http.Redirect(w, r, "/login?next="+r.URL.Path, http.StatusSeeOther)
-			return
-		}
+		user, _ := middleware.GetUser(r.Context())
 
 		slug := r.PathValue("slug")
 		post, err := f.RetrievePost(r.Context(), nil, &slug, nil)

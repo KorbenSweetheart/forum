@@ -6,28 +6,18 @@ import (
 	"errors"
 	"fmt"
 	"forum/internal/model"
+	"html/template"
 	"strings"
 )
 
 // CreateUser adds a single user record to database.
 func (s *Storage) CreateUser(ctx context.Context, u *model.User) error {
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("failed to begin create user transaction: %w", err)
-	}
-
-	defer func() {
-		if err != nil {
-			_ = tx.Rollback()
-		}
-	}()
-
 	query := `
         INSERT INTO users (email, username, password_hash)
         VALUES (?, ?, ?);
     `
 
-	result, err := tx.ExecContext(ctx, query, u.Email, u.Username, u.PasswordHash)
+	result, err := s.db.ExecContext(ctx, query, u.Email, u.Username, u.PasswordHash)
 	if err != nil {
 		return fmt.Errorf("failed to insert user: %w", err)
 	}
@@ -36,17 +26,6 @@ func (s *Storage) CreateUser(ctx context.Context, u *model.User) error {
 	id, err := result.LastInsertId()
 	if err != nil {
 		return fmt.Errorf("failed to get last insert id: %w", err)
-	}
-
-	if _, err = tx.ExecContext(ctx, `
-		INSERT INTO user_profiles (user_id)
-		VALUES (?)
-	`, id); err != nil {
-		return fmt.Errorf("failed to create default user profile: %w", err)
-	}
-
-	if err = tx.Commit(); err != nil {
-		return fmt.Errorf("failed to commit create user transaction: %w", err)
 	}
 
 	// Update the pointer so the caller has the new ID
@@ -81,54 +60,27 @@ func (s *Storage) ValidateUsernameAndEmail(ctx context.Context, username, email 
 
 // User fetches a single user record by it's ID.
 func (s *Storage) User(ctx context.Context, userID int64) (model.User, error) {
-	query := `SELECT id, email, username, password_hash, created_at FROM users WHERE id = ?`
+	query := `SELECT id, email, username, about, profile_emoji, password_hash, created_at FROM users WHERE id = ?`
 
 	var u model.User
 
-	err := s.db.QueryRowContext(ctx, query, userID).Scan(&u.ID, &u.Email, &u.Username, &u.PasswordHash, &u.CreatedAt)
+	var aboutContent string // Temporary variable to scan the string content
+	err := s.db.QueryRowContext(ctx, query, userID).Scan(&u.ID, &u.Email, &u.Username, &aboutContent, &u.ProfileEmoji, &u.PasswordHash, &u.CreatedAt)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return u, fmt.Errorf("user not found")
 		}
 		return u, fmt.Errorf("failed to fetch user: id %d, error %w", userID, err)
 	}
+	u.About = template.HTML(aboutContent) // Convert to template.HTML
 
 	return u, nil
 }
 
-func (s *Storage) UserAbout(ctx context.Context, userID int64) (string, error) {
-	var about string
-	err := s.db.QueryRowContext(ctx, `SELECT about FROM user_profiles WHERE user_id = ?`, userID).Scan(&about)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return "", nil
-		}
-		return "", fmt.Errorf("failed to fetch user about: %w", err)
-	}
-	return about, nil
-}
-
-func (s *Storage) UserProfileEmoji(ctx context.Context, userID int64) (string, error) {
-	var emoji string
-	err := s.db.QueryRowContext(ctx, `SELECT profile_emoji FROM user_profiles WHERE user_id = ?`, userID).Scan(&emoji)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return "👑", nil
-		}
-		return "", fmt.Errorf("failed to fetch user profile emoji: %w", err)
-	}
-	if emoji == "" {
-		return "👑", nil
-	}
-	return emoji, nil
-}
-
 func (s *Storage) UpdateUserAbout(ctx context.Context, userID int64, about string) error {
-	_, err := s.db.ExecContext(ctx, `
-		INSERT INTO user_profiles (user_id, about)
-		VALUES (?, ?)
-		ON CONFLICT(user_id) DO UPDATE SET about = excluded.about
-	`, userID, about)
+	query := `UPDATE users SET about = ? WHERE id = ?`
+
+	_, err := s.db.ExecContext(ctx, query, about, userID)
 	if err != nil {
 		return fmt.Errorf("failed to update user about: %w", err)
 	}
@@ -136,11 +88,9 @@ func (s *Storage) UpdateUserAbout(ctx context.Context, userID int64, about strin
 }
 
 func (s *Storage) UpdateUserProfileEmoji(ctx context.Context, userID int64, emoji string) error {
-	_, err := s.db.ExecContext(ctx, `
-		INSERT INTO user_profiles (user_id, profile_emoji)
-		VALUES (?, ?)
-		ON CONFLICT(user_id) DO UPDATE SET profile_emoji = excluded.profile_emoji
-	`, userID, emoji)
+	query := `UPDATE users SET profile_emoji = ? WHERE id = ?`
+
+	_, err := s.db.ExecContext(ctx, query, emoji, userID)
 	if err != nil {
 		return fmt.Errorf("failed to update user profile emoji: %w", err)
 	}
@@ -166,17 +116,19 @@ func (s *Storage) UserByEmail(ctx context.Context, email string) (model.User, er
 
 // UserByUsername fetches a single user record by username.
 func (s *Storage) UserByUsername(ctx context.Context, username string) (model.User, error) {
-	query := `SELECT id, email, username, password_hash, created_at FROM users WHERE username = ?`
+	query := `SELECT id, email, username, about, profile_emoji, password_hash, created_at FROM users WHERE username = ?`
 
 	var u model.User
 
-	err := s.db.QueryRowContext(ctx, query, username).Scan(&u.ID, &u.Email, &u.Username, &u.PasswordHash, &u.CreatedAt)
+	var aboutContent string // Temporary variable to scan the string content
+	err := s.db.QueryRowContext(ctx, query, username).Scan(&u.ID, &u.Email, &u.Username, &aboutContent, &u.ProfileEmoji, &u.PasswordHash, &u.CreatedAt)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return u, fmt.Errorf("user not found")
 		}
 		return u, fmt.Errorf("failed to fetch user: %w", err)
 	}
+	u.About = template.HTML(aboutContent) // Convert to template.HTML
 
 	return u, nil
 }

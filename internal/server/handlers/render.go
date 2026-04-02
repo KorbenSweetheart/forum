@@ -46,11 +46,11 @@ func commonData(r *http.Request, f *forum.Forum, title string) map[string]any {
 	if user, ok := middleware.GetUser(r.Context()); ok {
 		data["IsAuthenticated"] = true
 		data["AuthUser"] = user
-		if emoji, err := f.UserProfileEmoji(r.Context(), user.UserID); err == nil {
-			data["AuthUserEmoji"] = emoji
-		} else {
-			data["AuthUserEmoji"] = "👑"
-		}
+		// if emoji, err := f.UserProfileEmoji(r.Context(), user.UserID); err == nil {
+		// 	data["AuthUserEmoji"] = emoji
+		// } else {
+		// 	data["AuthUserEmoji"] = "👑"
+		// }
 	}
 
 	if categories, err := f.ListCategories(r.Context()); err == nil {

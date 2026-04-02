@@ -2,6 +2,7 @@ package model
 
 import (
 	"errors"
+	"html/template"
 	"time"
 )
 
@@ -21,10 +22,18 @@ type User struct {
 	ID           int64 // AUTOINCREMENT
 	Email        string
 	Username     string
+	About        template.HTML
+	ProfileEmoji string
 	PasswordHash string
 	CreatedAt    time.Time
-	ProfileEmoji string
 	// Avatar       string
+}
+
+type Profile struct {
+	User          User
+	Slug          string
+	CommentsCount int
+	PostCount     int
 }
 
 type Session struct {
@@ -36,9 +45,10 @@ type Session struct {
 }
 
 type AuthUser struct {
-	UserID   int64
-	Username string
-	SessID   string
+	UserID      int64
+	Username    string
+	ProfileSlug string
+	SessID      string
 }
 
 type ReactionSummary struct {

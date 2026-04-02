@@ -27,11 +27,7 @@ func handleCommentReaction(log *slog.Logger, f *forum.Forum, reactionType string
 			return
 		}
 
-		user, ok := middleware.GetUser(r.Context())
-		if !ok {
-			http.Redirect(w, r, "/login?next="+r.URL.Path, http.StatusSeeOther)
-			return
-		}
+		user, _ := middleware.GetUser(r.Context())
 
 		postSlug, err := f.ToggleCommentReaction(r.Context(), user.UserID, commentID, reactionType)
 		if err != nil {
