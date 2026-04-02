@@ -325,6 +325,14 @@ func HandlePostUpdatePost(log *slog.Logger, f *forum.Forum) http.Handler {
 			}
 		}
 
+		if len(categories) == 0 {
+			categories = append(categories, int64(1))
+			// Or display an error
+			// log.Warn("user attempted to update post without categories", "postID", post.ID)
+			// http.Error(w, "At least one category must be selected.", http.StatusBadRequest)
+			// return
+		}
+
 		updatedPost, err := f.UpdatePost(r.Context(), *post.ID, title, body, categories)
 		if err != nil {
 			log.Error("failed to update post", "postID", post.ID, "error", err)
