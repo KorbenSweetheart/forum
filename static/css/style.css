@@ -477,6 +477,16 @@ body:not(.cover-page)::after {
     color: var(--white);
 }
 
+.forum-sidebar li:nth-child(odd) .forum-sidebar-control.is-active-filter {
+    background: var(--bold-teal);
+    color: var(--white);
+}
+
+.forum-sidebar li:nth-child(even) .forum-sidebar-control.is-active-filter {
+    background: var(--bold-teal);
+    color: var(--white);
+}
+
 .forum-main {
     min-width: 0;
     flex: 1;
