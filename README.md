@@ -85,8 +85,13 @@ cd forum
 
 1 Run docker compose
 ```bash
-docker compose up -d --build   
+docker compose up -d --build
 ```
+
+> [!CAUTION]
+> Open in browser: `http://localhost/`
+>
+> The production environment configuration is active; the container maps port 80:80 instead of 8080:8080.
 
 ### 2.2 Manual Option
 
