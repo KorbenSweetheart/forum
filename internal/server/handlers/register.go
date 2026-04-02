@@ -90,7 +90,7 @@ func HandleRegister(log *slog.Logger, f *forum.Forum) http.Handler {
 
 			http.Redirect(w, r, "/", http.StatusSeeOther)
 		default:
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+			RenderMethodNotAllowed(log, w, r, f)
 			return
 		}
 	})

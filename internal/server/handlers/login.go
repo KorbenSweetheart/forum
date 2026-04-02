@@ -56,7 +56,7 @@ func HandleLogin(log *slog.Logger, f *forum.Forum) http.Handler {
 					RenderPage(log, w, r, f, "pages/login.html", http.StatusUnauthorized, "Login Page | Literary Lions", data)
 					return
 				}
-				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+				RenderErrorPage(log, w, r, f, http.StatusInternalServerError, "Could not complete login right now.")
 				return
 			}
 
@@ -85,7 +85,7 @@ func HandleLogin(log *slog.Logger, f *forum.Forum) http.Handler {
 
 			http.Redirect(w, r, nextURL, http.StatusSeeOther)
 		default:
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+			RenderMethodNotAllowed(log, w, r, f)
 		}
 	})
 }

@@ -61,6 +61,7 @@ func (r *Router) Handler() http.Handler {
 	logging := middleware.NewLoggingMiddleware(r.log)
 	sessions := middleware.NewSessionLoaderMiddleware(r.log, r.f)
 	handler := middleware.Chain(mux, requestID, logging, sessions)
+	handler = wrapGracefulErrors(r.log, r.f, handler)
 
 	return handler
 }
