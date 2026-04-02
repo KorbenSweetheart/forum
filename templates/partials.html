@@ -70,8 +70,10 @@
             <h3 class="forum-sidebar-heading">Filters:</h3>
             <ul class="forum-sidebar-list">
                 <li><button type="submit" name="posts" value="all" class="forum-sidebar-control{{if or (not (index $.Request.URL.Query "posts")) (eq (index $.Request.URL.Query "posts" 0) "all")}} is-active-filter{{end}}">All</button></li>
+                {{if .IsAuthenticated}}
                 <li><button type="submit" name="posts" value="my-posts" class="forum-sidebar-control{{if and (index $.Request.URL.Query "posts") (eq (index $.Request.URL.Query "posts" 0) "my-posts")}} is-active-filter{{end}}">My Posts</button></li>
                 <li><button type="submit" name="posts" value="liked" class="forum-sidebar-control{{if and (index $.Request.URL.Query "posts") (eq (index $.Request.URL.Query "posts" 0) "liked")}} is-active-filter{{end}}">Liked</button></li>
+                {{end}}
             </ul>
         </form>
         <form method="GET" action="/?{{.Request.URL.RawQuery}}" class="forum-sidebar-section">

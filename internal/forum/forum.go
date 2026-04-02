@@ -10,7 +10,6 @@ import (
 	"forum/internal/storage/sqlite"
 	"log/slog"
 	"net/http"
-	"net/mail"
 	"regexp"
 	"strings"
 	"time"
@@ -28,7 +27,10 @@ var (
 	ErrCommentNotFound  = errors.New("comment not found")
 )
 
-var usernameRegex = regexp.MustCompile(`^[a-zA-Z0-9_-]{3,32}$`)
+var (
+	usernameRegex = regexp.MustCompile(`^[a-zA-Z0-9_-]{3,32}$`)
+	emailRegex    = regexp.MustCompile(`^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$`)
+)
 
 type Forum struct {
 	storage *sqlite.Storage
@@ -99,8 +101,7 @@ func validateRegistrationInput(username, email, pw string) error {
 	}
 
 	email = strings.ToLower(strings.TrimSpace(email))
-	_, err := mail.ParseAddress(email)
-	if err != nil {
+	if !emailRegex.MatchString(email) {
 		errs = append(errs, model.ErrInvalidEmailFormat)
 	}
 
