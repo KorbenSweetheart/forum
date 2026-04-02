@@ -5,6 +5,7 @@ import (
 	"errors"
 	"forum/internal/lib/logger/sl"
 	"forum/internal/model"
+	"forum/internal/server/httperror"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -52,7 +53,7 @@ func NewSessionLoaderMiddleware(log *slog.Logger, provider SessionProvider) func
 					return
 				}
 				log.Error("session validation failed", sl.Err(err))
-				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+				httperror.Write(w, r, http.StatusInternalServerError, "Server Error", "Could not validate session.")
 				return
 			}
 

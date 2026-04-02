@@ -33,6 +33,9 @@ func (r *Router) Handler() http.Handler {
 	mux.Handle("POST /logout", handlers.HandleLogout(r.log, r.f))
 	mux.Handle("GET /profile/{username}", handlers.HandleProfile(r.log, r.f))
 
+	// Catch-all: styled 404 for any unregistered path
+	mux.Handle("/", handlers.RenderNotFound(r.log, r.f))
+
 	// Post detail route
 	mux.Handle("GET /post/{slug}", handlers.HandleGetPost(r.log, r.f))
 
@@ -61,6 +64,7 @@ func (r *Router) Handler() http.Handler {
 	logging := middleware.NewLoggingMiddleware(r.log)
 	sessions := middleware.NewSessionLoaderMiddleware(r.log, r.f)
 	handler := middleware.Chain(mux, requestID, logging, sessions)
+	handler = wrapGracefulErrors(r.log, r.f, handler)
 
 	return handler
 }

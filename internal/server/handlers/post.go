@@ -25,30 +25,28 @@ func handlePostReaction(log *slog.Logger, f *forum.Forum, reactionType string) h
 		slug := r.PathValue("slug")
 		post, err := f.RetrievePost(r.Context(), nil, &slug, nil)
 		if err != nil {
-			data := map[string]any{"Message": "We don't seem to have the post you're looking for."}
-			RenderPage(log, w, r, f, "pages/404.html", http.StatusNotFound, "Not Found | Literary Lions", data)
+			RenderErrorPage(log, w, r, f, http.StatusNotFound, "We don't seem to have the post you're looking for.")
 			return
 		}
 
 		if post.ID == nil {
-			http.Error(w, "invalid post", http.StatusBadRequest)
+			RenderErrorPage(log, w, r, f, http.StatusBadRequest, "Invalid post identifier.")
 			return
 		}
 
 		err = f.TogglePostReaction(r.Context(), user.UserID, *post.ID, reactionType)
 		if err != nil {
 			if errors.Is(err, forum.ErrInvalidReaction) {
-				http.Error(w, "invalid reaction", http.StatusBadRequest)
+				RenderErrorPage(log, w, r, f, http.StatusBadRequest, "Invalid reaction type.")
 				return
 			}
 			if errors.Is(err, forum.ErrPostNotFound) {
-				data := map[string]any{"Message": "We don't seem to have the post you're looking for."}
-				RenderPage(log, w, r, f, "pages/404.html", http.StatusNotFound, "Not Found | Literary Lions", data)
+				RenderErrorPage(log, w, r, f, http.StatusNotFound, "We don't seem to have the post you're looking for.")
 				return
 			}
 
 			log.Error("failed to toggle post reaction", "error", err)
-			http.Error(w, "failed to submit reaction", http.StatusInternalServerError)
+			RenderErrorPage(log, w, r, f, http.StatusInternalServerError, "Failed to submit reaction.")
 			return
 		}
 
@@ -93,8 +91,7 @@ func HandleGetPost(log *slog.Logger, f *forum.Forum) http.Handler {
 		post, err := f.RetrievePost(r.Context(), nil, &slug, utils.Ptr(true))
 		if err != nil {
 			log.Error("failed to get post by slug", "slug", slug, "error", err)
-			data["Message"] = "We don't seem to have the post you're looking for."
-			RenderPage(log, w, r, f, "pages/404.html", http.StatusNotFound, "Not Found | Literary Lions", data)
+			RenderErrorPage(log, w, r, f, http.StatusNotFound, "We don't seem to have the post you're looking for.")
 			return
 		}
 
@@ -126,21 +123,20 @@ func HandleGetPostReply(log *slog.Logger, f *forum.Forum) http.Handler {
 		slug := r.PathValue("slug")
 		post, err := f.RetrievePost(r.Context(), nil, &slug, utils.Ptr(true))
 		if err != nil {
-			data := map[string]any{"Message": "We don't seem to have the post you're looking for."}
-			RenderPage(log, w, r, f, "pages/404.html", http.StatusNotFound, "Not Found | Literary Lions", data)
+			RenderErrorPage(log, w, r, f, http.StatusNotFound, "We don't seem to have the post you're looking for.")
 			return
 		}
 
 		sCommentID := r.PathValue("commentID")
 		commentID, err := strconv.ParseInt(sCommentID, 10, 64)
 		if err != nil {
-			http.Error(w, "invalid comment ID", http.StatusBadRequest)
+			RenderErrorPage(log, w, r, f, http.StatusBadRequest, "Invalid comment ID.")
 			return
 		}
 
 		target := findTopLevelCommentByID(post.Comments, commentID)
 		if target == nil {
-			http.Error(w, "invalid reply target", http.StatusBadRequest)
+			RenderErrorPage(log, w, r, f, http.StatusBadRequest, "Invalid reply target.")
 			return
 		}
 
@@ -248,7 +244,7 @@ func HandleCreateNewPost(log *slog.Logger, f *forum.Forum) http.Handler {
 		post, err := f.CreatePost(r.Context(), title, body, user.UserID, categories)
 		if err != nil {
 			log.Error("failed to create post", "error", err)
-			http.Error(w, "Failed to create post", http.StatusInternalServerError) // TODO: Better error handling and user feedback
+			RenderErrorPage(log, w, r, f, http.StatusInternalServerError, "Failed to create post.")
 			return
 		}
 
@@ -268,14 +264,14 @@ func HandleGetUpdatePost(log *slog.Logger, f *forum.Forum) http.Handler {
 		post, err := f.RetrievePost(r.Context(), nil, &postSlug, utils.Ptr(true))
 		if err != nil {
 			log.Error("failed to get post by slug for update", "slug", postSlug, "error", err)
-			http.Error(w, "Post not found", http.StatusNotFound)
+			RenderErrorPage(log, w, r, f, http.StatusNotFound, "Post not found.")
 			return
 		}
 
 		user, isAuthenticated := middleware.GetUser(r.Context())
 		if !canEditPost(post.UserID, isAuthenticated, user.UserID) {
 			log.Warn("user attempted to update a post they don't own", "userID", user.UserID, "postID", post.ID)
-			http.Error(w, "You don't have permission to edit this post", http.StatusForbidden)
+			RenderErrorPage(log, w, r, f, http.StatusForbidden, "You don't have permission to edit this post.")
 			return
 		}
 
@@ -301,14 +297,14 @@ func HandlePostUpdatePost(log *slog.Logger, f *forum.Forum) http.Handler {
 		post, err := f.RetrievePost(r.Context(), nil, &postSlug, utils.Ptr(true))
 		if err != nil {
 			log.Error("failed to get post by slug for update", "slug", postSlug, "error", err)
-			http.Error(w, "Post not found", http.StatusNotFound)
+			RenderErrorPage(log, w, r, f, http.StatusNotFound, "Post not found.")
 			return
 		}
 
 		user, isAuthenticated := middleware.GetUser(r.Context())
 		if !canEditPost(post.UserID, isAuthenticated, user.UserID) {
 			log.Warn("user attempted to update a post they don't own", "userID", user.UserID, "postID", post.ID)
-			http.Error(w, "You don't have permission to edit this post", http.StatusForbidden)
+			RenderErrorPage(log, w, r, f, http.StatusForbidden, "You don't have permission to edit this post.")
 			return
 		}
 
@@ -336,7 +332,7 @@ func HandlePostUpdatePost(log *slog.Logger, f *forum.Forum) http.Handler {
 		updatedPost, err := f.UpdatePost(r.Context(), *post.ID, title, body, categories)
 		if err != nil {
 			log.Error("failed to update post", "postID", post.ID, "error", err)
-			http.Error(w, "Failed to update post", http.StatusInternalServerError)
+			RenderErrorPage(log, w, r, f, http.StatusInternalServerError, "Failed to update post.")
 			return
 		}
 
@@ -356,25 +352,25 @@ func HandleDeletePost(log *slog.Logger, f *forum.Forum) http.Handler {
 		post, err := f.RetrievePost(r.Context(), nil, &postSlug, nil)
 		if err != nil {
 			log.Error("failed to get post by slug for delete", "slug", postSlug, "error", err)
-			http.Error(w, "Post not found", http.StatusNotFound)
+			RenderErrorPage(log, w, r, f, http.StatusNotFound, "Post not found.")
 			return
 		}
 
 		user, isAuthenticated := middleware.GetUser(r.Context())
 		if !canEditPost(post.UserID, isAuthenticated, user.UserID) {
 			log.Warn("user attempted to delete a post they don't own", "userID", user.UserID, "postID", post.ID)
-			http.Error(w, "You don't have permission to delete this post", http.StatusForbidden)
+			RenderErrorPage(log, w, r, f, http.StatusForbidden, "You don't have permission to delete this post.")
 			return
 		}
 
 		if post.ID == nil {
-			http.Error(w, "invalid post", http.StatusBadRequest)
+			RenderErrorPage(log, w, r, f, http.StatusBadRequest, "Invalid post identifier.")
 			return
 		}
 
 		if err := f.DeletePost(r.Context(), *post.ID); err != nil {
 			log.Error("failed to delete post", "postID", post.ID, "error", err)
-			http.Error(w, "Failed to delete post", http.StatusInternalServerError)
+			RenderErrorPage(log, w, r, f, http.StatusInternalServerError, "Failed to delete post.")
 			return
 		}
 

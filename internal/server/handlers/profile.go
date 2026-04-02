@@ -21,8 +21,7 @@ func HandleProfile(log *slog.Logger, f *forum.Forum) http.Handler {
 		profile, err := f.UserProfile(r.Context(), slug)
 		if err != nil {
 			log.Error("failed to get profile by username", slog.String("username", slug), sl.Err(err))
-			data["Message"] = "We don't seem to have user with such username."
-			RenderPage(log, w, r, f, "pages/404.html", http.StatusNotFound, "Not Found | Literary Lions", data)
+			RenderErrorPage(log, w, r, f, http.StatusNotFound, "We don't seem to have user with such username.")
 			return
 		}
 
@@ -46,15 +45,14 @@ func HandleGetUpdateProfile(log *slog.Logger, f *forum.Forum) http.Handler {
 		profile, err := f.UserProfile(r.Context(), slug)
 		if err != nil {
 			log.Error("failed to get profile by username", slog.String("username", slug), sl.Err(err))
-			data["Message"] = "We don't seem to have user with such username."
-			RenderPage(log, w, r, f, "pages/404.html", http.StatusNotFound, "Not Found | Literary Lions", data)
+			RenderErrorPage(log, w, r, f, http.StatusNotFound, "We don't seem to have user with such username.")
 			return
 		}
 
 		authUser, isAuthenticated := middleware.GetUser(r.Context())
 		if !canEditProfile(&profile.User.ID, isAuthenticated, authUser.UserID) {
 			log.Warn("user attempted to update a profile they don't own", "userID", authUser.UserID, "profileUserID", profile.User.ID)
-			http.Error(w, "You don't have permission to edit this profile", http.StatusForbidden)
+			RenderErrorPage(log, w, r, f, http.StatusForbidden, "You don't have permission to edit this profile.")
 			return
 		} else {
 			data["CanEdit"] = true
@@ -80,15 +78,14 @@ func HandlePostUpdateProfileAbout(log *slog.Logger, f *forum.Forum) http.Handler
 		profile, err := f.UserProfile(r.Context(), slug)
 		if err != nil {
 			log.Error("failed to get profile by username", slog.String("username", slug), sl.Err(err))
-			data["Message"] = "We don't seem to have user with such username."
-			RenderPage(log, w, r, f, "pages/404.html", http.StatusNotFound, "Not Found | Literary Lions", data)
+			RenderErrorPage(log, w, r, f, http.StatusNotFound, "We don't seem to have user with such username.")
 			return
 		}
 
 		authUser, isAuthenticated := middleware.GetUser(r.Context())
 		if !canEditProfile(&profile.User.ID, isAuthenticated, authUser.UserID) {
 			log.Warn("user attempted to update a profile they don't own", "userID", authUser.UserID, "profileUserID", profile.User.ID)
-			http.Error(w, "You don't have permission to edit this profile", http.StatusForbidden)
+			RenderErrorPage(log, w, r, f, http.StatusForbidden, "You don't have permission to edit this profile.")
 			return
 		} else {
 			data["CanEdit"] = true
@@ -100,7 +97,7 @@ func HandlePostUpdateProfileAbout(log *slog.Logger, f *forum.Forum) http.Handler
 
 		if err := f.UpdateUserAbout(r.Context(), authUser.UserID, about); err != nil {
 			log.Error("failed to update profile about", slog.Int64("userID", authUser.UserID), slog.String("about", about), sl.Err(err))
-			http.Error(w, "Failed to update profile about", http.StatusInternalServerError)
+			RenderErrorPage(log, w, r, f, http.StatusInternalServerError, "Failed to update profile about.")
 			return
 		}
 
@@ -119,15 +116,14 @@ func HandlePostUpdateProfileEmoji(log *slog.Logger, f *forum.Forum) http.Handler
 		profile, err := f.UserProfile(r.Context(), slug)
 		if err != nil {
 			log.Error("failed to get profile by username", slog.String("username", slug), sl.Err(err))
-			data["Message"] = "We don't seem to have user with such username."
-			RenderPage(log, w, r, f, "pages/404.html", http.StatusNotFound, "Not Found | Literary Lions", data)
+			RenderErrorPage(log, w, r, f, http.StatusNotFound, "We don't seem to have user with such username.")
 			return
 		}
 
 		authUser, isAuthenticated := middleware.GetUser(r.Context())
 		if !canEditProfile(&profile.User.ID, isAuthenticated, authUser.UserID) {
 			log.Warn("user attempted to update a profile they don't own", "userID", authUser.UserID, "profileUserID", profile.User.ID)
-			http.Error(w, "You don't have permission to edit this profile", http.StatusForbidden)
+			RenderErrorPage(log, w, r, f, http.StatusForbidden, "You don't have permission to edit this profile.")
 			return
 		} else {
 			data["CanEdit"] = true
@@ -145,7 +141,7 @@ func HandlePostUpdateProfileEmoji(log *slog.Logger, f *forum.Forum) http.Handler
 
 		if err := f.UpdateUserProfileEmoji(r.Context(), authUser.UserID, emoji); err != nil {
 			log.Error("failed to update ProfileEmoji", slog.Int64("userID", authUser.UserID), slog.String("emoji", emoji), sl.Err(err))
-			http.Error(w, "Failed to update ProfileEmoji", http.StatusInternalServerError)
+			RenderErrorPage(log, w, r, f, http.StatusInternalServerError, "Failed to update profile emoji.")
 			return
 		}
 

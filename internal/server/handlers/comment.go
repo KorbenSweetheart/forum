@@ -23,7 +23,7 @@ func handleCommentReaction(log *slog.Logger, f *forum.Forum, reactionType string
 		commentIDRaw := r.PathValue("id")
 		commentID, err := strconv.ParseInt(commentIDRaw, 10, 64)
 		if err != nil {
-			http.Error(w, "invalid comment id", http.StatusBadRequest)
+			RenderErrorPage(log, w, r, f, http.StatusBadRequest, "Invalid comment ID.")
 			return
 		}
 
@@ -32,16 +32,16 @@ func handleCommentReaction(log *slog.Logger, f *forum.Forum, reactionType string
 		postSlug, err := f.ToggleCommentReaction(r.Context(), user.UserID, commentID, reactionType)
 		if err != nil {
 			if errors.Is(err, forum.ErrInvalidReaction) {
-				http.Error(w, "invalid reaction", http.StatusBadRequest)
+				RenderErrorPage(log, w, r, f, http.StatusBadRequest, "Invalid reaction type.")
 				return
 			}
 			if errors.Is(err, forum.ErrCommentNotFound) {
-				http.Error(w, "comment not found", http.StatusNotFound)
+				RenderErrorPage(log, w, r, f, http.StatusNotFound, "Comment not found.")
 				return
 			}
 
 			log.Error("failed to toggle comment reaction", "error", err)
-			http.Error(w, "failed to submit reaction", http.StatusInternalServerError)
+			RenderErrorPage(log, w, r, f, http.StatusInternalServerError, "Failed to submit reaction.")
 			return
 		}
 
@@ -83,7 +83,7 @@ func HandleComment(log *slog.Logger, f *forum.Forum) http.Handler {
 		postID, err := strconv.ParseInt(sPostID, 10, 64)
 		if err != nil {
 			log.Debug("invalid postID", slog.Any("error", err))
-			http.Error(w, "invalid post ID", http.StatusBadRequest)
+			RenderErrorPage(log, w, r, f, http.StatusBadRequest, "Invalid post ID.")
 			return
 		}
 
@@ -92,7 +92,7 @@ func HandleComment(log *slog.Logger, f *forum.Forum) http.Handler {
 			cid, err := strconv.ParseInt(sCommentID, 10, 64)
 			if err != nil {
 				log.Debug("invalid parentCommentID", slog.Any("error", err))
-				http.Error(w, "invalid parent comment ID", http.StatusBadRequest)
+				RenderErrorPage(log, w, r, f, http.StatusBadRequest, "Invalid parent comment ID.")
 				return
 			}
 			commentId = &cid
@@ -101,13 +101,13 @@ func HandleComment(log *slog.Logger, f *forum.Forum) http.Handler {
 		user, isAuthenticated := middleware.GetUser(r.Context())
 		if !isAuthenticated {
 			log.Warn("unauthenticated user attempted to add a comment")
-			http.Error(w, "unauthenticated user", http.StatusUnauthorized)
+			RenderErrorPage(log, w, r, f, http.StatusUnauthorized, "Please log in to post a comment.")
 			return
 		}
 
 		trimmed := strings.TrimSpace(comment)
 		if trimmed == "" {
-			http.Error(w, "Comment cannot be empty.", http.StatusBadRequest)
+			RenderErrorPage(log, w, r, f, http.StatusBadRequest, "Comment cannot be empty.")
 			return
 		}
 
@@ -116,16 +116,16 @@ func HandleComment(log *slog.Logger, f *forum.Forum) http.Handler {
 			log.Debug("failed to add comment", slog.Any("error", err))
 			// Custom error for depth/parent/validation
 			if errors.Is(err, forum.ErrCommentDepth) || errors.Is(err, forum.ErrCommentParent) {
-				http.Error(w, err.Error(), http.StatusBadRequest)
+				RenderErrorPage(log, w, r, f, http.StatusBadRequest, err.Error())
 				return
 			}
-			http.Error(w, "failed to add comment", http.StatusInternalServerError)
+			RenderErrorPage(log, w, r, f, http.StatusInternalServerError, "Failed to add comment.")
 			return
 		}
 
 		if cmnt.ID == nil {
 			log.Error("comment created without ID")
-			http.Error(w, "failed to add comment", http.StatusInternalServerError)
+			RenderErrorPage(log, w, r, f, http.StatusInternalServerError, "Failed to add comment.")
 			return
 		}
 
@@ -153,7 +153,7 @@ func HandleDeleteComment(log *slog.Logger, f *forum.Forum) http.Handler {
 		user, isAuthenticated := middleware.GetUser(r.Context())
 		if !isAuthenticated {
 			log.Warn("unauthenticated user attempted to delete a comment")
-			http.Error(w, "unauthenticated user", http.StatusUnauthorized)
+			RenderErrorPage(log, w, r, f, http.StatusUnauthorized, "Please log in to delete comments.")
 			return
 		}
 
@@ -162,10 +162,10 @@ func HandleDeleteComment(log *slog.Logger, f *forum.Forum) http.Handler {
 		if err != nil {
 			log.Debug("failed to remove comment", slog.Any("error", err))
 			if errors.Is(err, forum.ErrNotCommentAuthor) {
-				http.Error(w, "You can only delete your own comment.", http.StatusForbidden)
+				RenderErrorPage(log, w, r, f, http.StatusForbidden, "You can only delete your own comment.")
 				return
 			}
-			http.Error(w, "failed to remove comment", http.StatusInternalServerError)
+			RenderErrorPage(log, w, r, f, http.StatusInternalServerError, "Failed to remove comment.")
 			return
 		}
 

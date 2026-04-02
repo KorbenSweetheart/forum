@@ -3,6 +3,7 @@ package handlers
 import (
 	"bytes"
 	"forum/internal/forum"
+	"forum/internal/server/httperror"
 	"forum/internal/server/middleware"
 	"forum/internal/template"
 	"log/slog"
@@ -10,20 +11,19 @@ import (
 	"net/http"
 )
 
-func Render(log *slog.Logger, w http.ResponseWriter, tmplName string, statusCode int, data any) {
+func Render(log *slog.Logger, w http.ResponseWriter, r *http.Request, tmplName string, statusCode int, data any) {
 	tmpl, err := template.GetTemplate(tmplName)
 
 	if err != nil {
 		log.Error("Error loading template", slog.Any("error", err))
-		// At this point, we can't render the template, so we just return a generic error message
-		http.Error(w, "Error loading template", http.StatusInternalServerError)
+		httperror.Write(w, r, http.StatusInternalServerError, "Server Error", "Error loading page template.")
 		return
 	}
 
 	var buf bytes.Buffer
 	if err := tmpl.ExecuteTemplate(&buf, "layout", data); err != nil {
 		log.Error("Error rendering template", slog.Any("error", err))
-		http.Error(w, "Error rendering template", http.StatusInternalServerError) // TODO: Render error page
+		httperror.Write(w, r, http.StatusInternalServerError, "Server Error", "Error rendering page template.")
 		return
 	}
 
@@ -64,5 +64,5 @@ func RenderPage(log *slog.Logger, w http.ResponseWriter, r *http.Request, f *for
 	data := commonData(r, f, title)
 	maps.Copy(data, pageData)
 
-	Render(log, w, tmplName, statusCode, data)
+	Render(log, w, r, tmplName, statusCode, data)
 }
