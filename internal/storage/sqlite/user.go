@@ -11,12 +11,23 @@ import (
 
 // CreateUser adds a single user record to database.
 func (s *Storage) CreateUser(ctx context.Context, u *model.User) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("failed to begin create user transaction: %w", err)
+	}
+
+	defer func() {
+		if err != nil {
+			_ = tx.Rollback()
+		}
+	}()
+
 	query := `
         INSERT INTO users (email, username, password_hash)
         VALUES (?, ?, ?);
     `
 
-	result, err := s.db.ExecContext(ctx, query, u.Email, u.Username, u.PasswordHash)
+	result, err := tx.ExecContext(ctx, query, u.Email, u.Username, u.PasswordHash)
 	if err != nil {
 		return fmt.Errorf("failed to insert user: %w", err)
 	}
@@ -25,6 +36,17 @@ func (s *Storage) CreateUser(ctx context.Context, u *model.User) error {
 	id, err := result.LastInsertId()
 	if err != nil {
 		return fmt.Errorf("failed to get last insert id: %w", err)
+	}
+
+	if _, err = tx.ExecContext(ctx, `
+		INSERT INTO user_profiles (user_id)
+		VALUES (?)
+	`, id); err != nil {
+		return fmt.Errorf("failed to create default user profile: %w", err)
+	}
+
+	if err = tx.Commit(); err != nil {
+		return fmt.Errorf("failed to commit create user transaction: %w", err)
 	}
 
 	// Update the pointer so the caller has the new ID
