@@ -16,6 +16,7 @@ var (
 	ErrUserNotFound          = errors.New("user not found")
 	ErrSessionNotFound       = errors.New("session not found")
 	ErrInvalidSession        = errors.New("invalid or expired session")
+	PostTitleExistsError     = errors.New("a post with the same title already exists")
 )
 
 type User struct {

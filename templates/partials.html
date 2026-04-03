@@ -92,9 +92,10 @@
 
 {{ define "post-form" }}
 <label for="title">Title</label>
+{{ if .Error }}
+<p style="color: red">{{.Error}}</p>
+{{ end }}
 <input type="text" id="title" name="title" required{{if .Post.Title}} value="{{.Post.Title}}" {{end}}>
-
-
 <label for="body">Body</label>
 <textarea id="body" name="body" rows="16" class="post-editor-textarea" required>{{if .Post.Body}}{{.Post.Body}}{{end}}</textarea>
 

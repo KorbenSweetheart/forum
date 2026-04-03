@@ -244,6 +244,13 @@ func HandleCreateNewPost(log *slog.Logger, f *forum.Forum) http.Handler {
 		post, err := f.CreatePost(r.Context(), title, body, user.UserID, categories)
 		if err != nil {
 			log.Error("failed to create post", "error", err)
+
+			if errors.Is(err, model.PostTitleExistsError) {
+				RenderPage(log, w, r, f, "pages/post-create.html", http.StatusConflict, "Create Post | Literary Lions", map[string]any{
+					"Error": "A post with the same title already exists. Please choose a different title.",
+				})
+				return
+			}
 			RenderErrorPage(log, w, r, f, http.StatusInternalServerError, "Failed to create post.")
 			return
 		}

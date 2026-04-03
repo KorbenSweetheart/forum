@@ -404,7 +404,14 @@ func (s *Storage) CreatePost(ctx context.Context, post model.Post) (model.Post, 
 
 	s.log.Debug("post inserted, scanning result")
 	if err := row.Scan(&post.ID, &post.UserID, &post.Title, &post.Slug, &post.Body); err != nil {
+		// If scanning fails, and the error is due to "UNIQUE constraint failed: post.slug"
+		// return a PostTitleExistsError
+		if strings.Contains(err.Error(), "UNIQUE constraint failed: posts.slug") {
+			return model.Post{}, model.PostTitleExistsError
+		}
+
 		return model.Post{}, fmt.Errorf("failed to scan inserted post: %w", err)
+
 	}
 
 	s.log.Debug("inserted post scanned successfully, inserting categories", "post", post)
