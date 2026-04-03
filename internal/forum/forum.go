@@ -279,7 +279,7 @@ func (f *Forum) CreatePost(ctx context.Context, title string, body string, userI
 
 	sp, err := f.storage.CreatePost(ctx, post)
 	if err != nil {
-		return model.Post{}, fmt.Errorf("failed to create post: %w", err)
+		return model.Post{}, err
 	}
 
 	log.Debug("post created successfully", "post", sp)
