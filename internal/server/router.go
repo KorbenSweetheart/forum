@@ -41,8 +41,6 @@ func (r *Router) Handler() http.Handler {
 
 	// Authenticated routes
 	authenticated := middleware.NewAuthMiddleware(r.log, r.f)
-	mux.Handle("GET /profile", authenticated(handlers.HandleProfile(r.log, r.f)))
-	mux.Handle("POST /profile", authenticated(handlers.HandleProfile(r.log, r.f)))
 	mux.Handle("GET /post/new", authenticated(handlers.HandleGetNewPost(r.log, r.f)))
 	mux.Handle("POST /post/new", authenticated(handlers.HandleCreateNewPost(r.log, r.f)))
 	mux.Handle("GET /post/{slug}/edit", authenticated(handlers.HandleGetUpdatePost(r.log, r.f)))
