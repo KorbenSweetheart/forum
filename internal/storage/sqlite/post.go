@@ -363,8 +363,6 @@ func (s *Storage) buildListPostsQuery(filter *model.PostFilter) (SelectContext, 
 	}, args
 }
 
-var PostTitleExistsError = fmt.Errorf("a post with the same title already exists")
-
 func (s *Storage) CreatePost(ctx context.Context, post model.Post) (model.Post, error) {
 	if post.UserID == nil {
 		return model.Post{}, fmt.Errorf("author_id is required")
@@ -409,7 +407,7 @@ func (s *Storage) CreatePost(ctx context.Context, post model.Post) (model.Post, 
 		// If scanning fails, and the error is due to "UNIQUE constraint failed: post.slug"
 		// return a PostTitleExistsError
 		if strings.Contains(err.Error(), "UNIQUE constraint failed: posts.slug") {
-			return model.Post{}, PostTitleExistsError
+			return model.Post{}, model.PostTitleExistsError
 		}
 
 		return model.Post{}, fmt.Errorf("failed to scan inserted post: %w", err)

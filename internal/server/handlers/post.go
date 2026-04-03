@@ -5,7 +5,6 @@ import (
 	"forum/internal/forum"
 	"forum/internal/model"
 	"forum/internal/server/middleware"
-	"forum/internal/storage/sqlite"
 	"forum/internal/utils"
 	"log/slog"
 	"net/http"
@@ -246,7 +245,7 @@ func HandleCreateNewPost(log *slog.Logger, f *forum.Forum) http.Handler {
 		if err != nil {
 			log.Error("failed to create post", "error", err)
 
-			if errors.Is(err, sqlite.PostTitleExistsError) {
+			if errors.Is(err, model.PostTitleExistsError) {
 				RenderPage(log, w, r, f, "pages/post-create.html", http.StatusConflict, "Create Post | Literary Lions", map[string]any{
 					"Error": "A post with the same title already exists. Please choose a different title.",
 				})
