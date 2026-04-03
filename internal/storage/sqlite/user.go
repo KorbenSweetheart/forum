@@ -36,20 +36,20 @@ func (s *Storage) CreateUser(ctx context.Context, u *model.User) error {
 
 func (s *Storage) ValidateUsernameAndEmail(ctx context.Context, username, email string) error {
 
-	query := `SELECT username, email FROM users WHERE username = ? OR email = ?`
+	query := `SELECT username, email FROM users WHERE username = ? COLLATE NOCASE OR email = ? COLLATE NOCASE`
 
 	var existingUsername, existingEmail string
 	err := s.db.QueryRowContext(ctx, query, username, email).Scan(&existingUsername, &existingEmail)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return fmt.Errorf("failed to query rows during validation")
+		return fmt.Errorf("failed to query rows during validation: %w", err)
 	}
 
 	if err == nil {
 		var errs []error
-		if existingUsername == username {
+		if strings.EqualFold(existingUsername, username) {
 			errs = append(errs, model.ErrUsernameIsTaken)
 		}
-		if existingEmail == email {
+		if strings.EqualFold(existingEmail, email) {
 			errs = append(errs, model.ErrEmailIsTaken)
 		}
 		return errors.Join(errs...)
@@ -116,7 +116,7 @@ func (s *Storage) UserByEmail(ctx context.Context, email string) (model.User, er
 
 // UserByUsername fetches a single user record by username.
 func (s *Storage) UserByUsername(ctx context.Context, username string) (model.User, error) {
-	query := `SELECT id, email, username, about, profile_emoji, password_hash, created_at FROM users WHERE username = ?`
+	query := `SELECT id, email, username, about, profile_emoji, password_hash, created_at FROM users WHERE username = ? COLLATE NOCASE`
 
 	var u model.User
 

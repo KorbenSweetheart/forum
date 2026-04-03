@@ -2,8 +2,8 @@
 CREATE TABLE
     IF NOT EXISTS users (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        email TEXT NOT NULL UNIQUE,
-        username TEXT NOT NULL UNIQUE,
+        email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+        username TEXT NOT NULL UNIQUE COLLATE NOCASE,
         about TEXT NOT NULL DEFAULT '',
         profile_emoji TEXT NOT NULL DEFAULT '👑',
         password_hash TEXT NOT NULL,

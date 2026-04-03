@@ -307,8 +307,7 @@ func (f *Forum) UserProfile(ctx context.Context, slug string) (model.Profile, er
 	const op = "forum.Profile"
 	log := slog.With(slog.String("op", op))
 
-	username := strings.ToUpper(string(slug[0])) + slug[1:]
-	user, err := f.storage.UserByUsername(ctx, username)
+	user, err := f.storage.UserByUsername(ctx, slug)
 	if err != nil {
 		return model.Profile{}, fmt.Errorf("failed to get user profile: %w", err)
 	}
@@ -334,7 +333,7 @@ func (f *Forum) UserProfile(ctx context.Context, slug string) (model.Profile, er
 		PostCount:     len(posts),
 	}
 
-	log.Debug("user profile retrieved successfully ", slog.String("name", username))
+	log.Debug("user profile retrieved successfully ", slog.String("name", user.Username))
 
 	return profile, nil
 }
